@@ -37,8 +37,8 @@
         "appletv": "https://testflight.apple.com/join/j9nqeStv",
         "androidtv": "https://play.google.com/store/apps/details?id=games.paperballoon.tinytrack"
       },
-      "art": "/assets/artwork/tinytrack-16x9-v4.webp",
-      "icon": "/assets/artwork/tinytrack-icon-v4.png",
+      "art": "/assets/artwork/tinytrack-16x9-v5.webp",
+      "icon": "/assets/artwork/tinytrack-icon-v5.png",
       "video": "https://tinytrack.paperballoon.games/assets/trailer/trailer-v2.mp4",
       "accentColor": "#4ECDC4",
       "controllerBaseUrl": "https://tinytrack.paperballoon.games",
