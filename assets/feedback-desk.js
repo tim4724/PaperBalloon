@@ -13,10 +13,14 @@
 //   prepare(records)   once per load, with all of its game's records
 //   filter(record)     whether its filters let a record through
 //   render(list)       draws its panels from the filtered records and returns
-//                      { tiles, funLabel, funRows, also }: its headline
+//                      { tiles, funLabel, funRows, also, trends }: its headline
 //                      tiles, the label of the overall fun bar and further
-//                      [label, records] bars under it, and what it adds to
-//                      the count line ("40 with stats")
+//                      [label, records] bars under it, what it adds to
+//                      the count line ("40 with stats"), and `trends`:
+//                      [label, fn, options] charts under fun's on "Is it
+//                      getting better?": fn(record) is the record's answer,
+//                      options the answers offered, lowest first, as
+//                      [value, label, ...]; any other answer is left out
 //   chips(record)      the small print under a comment
 // All of it is optional, and a game without a view still gets the shell's
 // parts. A view's markup is in index.html, marked data-game="<game>", and is
@@ -70,7 +74,11 @@
       return r && typeof r.day === 'string' && typeof r.game === 'string';
     });
     if (!records.length) { say('No feedback has been sent yet.'); return; }
-    records.forEach(function (r) { if (!r.answers || typeof r.answers !== 'object') r.answers = {}; });
+    records.forEach(function (r) {
+      if (!r.answers || typeof r.answers !== 'object') r.answers = {};
+      // Where its dots sit inside their day and row on "Is it getting better?", kept until a reload.
+      r.jitter = [Math.random(), Math.random()];
+    });
     records.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; });
 
     // The games are whichever the records name, the busiest first.
@@ -106,12 +114,25 @@
   if (typeof saved.period === 'string') state.period = saved.period;
   if (typeof saved.game === 'string') state.game = saved.game;
 
-  function current() {
+  // The game's records that its view's filters let through, of every day;
+  // current() keeps those of the period.
+  function scope() {
     var view = D.views[state.game];
+    return records.filter(function (r) { return r.game === state.game && (!view || !view.filter || view.filter(r)); });
+  }
+  function current() {
     var cutoff = state.period === 'all' ? '' : dayStr(Number(state.period) - 1);
-    return records.filter(function (r) {
-      return r.game === state.game && r.day >= cutoff && (!view || !view.filter || view.filter(r));
+    return scope().filter(function (r) { return r.day >= cutoff; });
+  }
+  // The phones of one couch send the same `session`. A record without one
+  // is counted as a couch of its own.
+  function couches(list) {
+    var seen = map(), n = 0;
+    list.forEach(function (r) {
+      if (typeof r.session !== 'string') n++;
+      else if (!seen[r.session]) { seen[r.session] = 1; n++; }
     });
+    return n;
   }
   function count(list, fn) { var m = map(); list.forEach(function (r) { var k = fn(r); if (k != null) m[k] = (m[k] || 0) + 1; }); return m; }
   function total(h) { return h.reduce(function (a, b) { return a + b; }, 0); }
@@ -209,17 +230,12 @@
   // SECTIONS
   // ======================================================================
   var FUN = [['1', 'var(--bad)'], ['2', 'var(--bad-soft)', 'on-light'], ['3', 'var(--warn)', 'on-warn'], ['4', 'var(--good-soft)', 'on-light'], ['5', 'var(--good)']];
+  // What the controller's faces for 1 to 5 are called.
+  var FACES = ['Not fun', 'Meh', 'Okay', 'Fun', 'Great fun'];
 
   function renderShort(list, out, tiles) {
-    // The phones of one couch send the same `session`. A record without one
-    // is counted as a couch of its own.
-    var seen = map(), couches = 0;
-    list.forEach(function (r) {
-      if (typeof r.session !== 'string' || !seen[r.session]) couches++;
-      if (typeof r.session === 'string') seen[r.session] = 1;
-    });
     var written = list.filter(function (r) { return r.liked || r.disliked; }).length;
-    $('short-count').textContent = list.length + ' submissions from ' + couches + ' couches, ' + written + ' with a comment' + (out.also ? ', ' + out.also : '') + '.';
+    $('short-count').textContent = list.length + ' submissions from ' + couches(list) + ' couches, ' + written + ' with a comment' + (out.also ? ', ' + out.also : '') + '.';
     fill($('short'), tiles.map(function (o) {
       var tile = el('button', 'tile');
       tile.type = 'button';
@@ -246,12 +262,217 @@
       var fun = count(row[1], function (r) { return r.fun; });
       return stackRow(row[0], FUN.map(function (f) { return { label: f[0] + ' of 5', n: fun[f[0]] || 0, color: f[1], ink: f[2] }; }));
     }));
-    fill($('ratings-legend'), legend(FUN.map(function (f, i) { return [['1, no fun', '2', '3', '4', '5, loved it'][i], f[1]]; })));
+    fill($('ratings-legend'), legend(FUN.map(function (f, i) { return [FACES[i], f[1]]; })));
     var rated = list.filter(function (r) { return typeof r.fun === 'number'; });
     if (!rated.length) return blank('p-fun', 'Fun', 'no ratings');
     var avg = rated.reduce(function (a, r) { return a + r.fun; }, 0) / rated.length;
     var happy = share(rated, function (r) { return r.fun >= 4; });
     return { id: 'p-fun', q: 'Fun', big: avg.toFixed(1), unit: ' / 5', sub: fmtPct(happy) + ' rated 4 or 5', level: avg >= 4 ? 'good' : avg >= 3.5 ? 'warn' : 'bad' };
+  }
+
+  // "Is it getting better?": fun's chart, then one per trend of the view, over
+  // one row of days, or of weeks once the span is over LONG days. A chart's
+  // rows are the answers as the player was offered them, and every answer is
+  // a dot on its day, shifted a little at random so the dots of one day and
+  // answer don't hide each other: where a dot sits inside its day means
+  // nothing, as days are UTC dates and the service keeps no time of day
+  // (api/feedback.php). The line is the average answer of the last WINDOW
+  // days (weeks), records from before the period included, drawn where that
+  // holds at least LINE_MIN answers. A dashed line is the first day a build
+  // sent feedback.
+  var DAY = 864e5, LONG = 62, LINE_MIN = 5, ROW = 26;
+  var WINDOW = { day: [7, '7 days'], week: [4, '4 weeks'] };
+  var LONG_DATE = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+  // The chart is drawn to its width, so again when that changes, from what
+  // the view last returned.
+  var drawnWidth = 0, drawnFrom = {};
+  function svg(parent, tag, cls, attrs) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (cls) node.setAttribute('class', cls);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    parent.appendChild(node);
+    return node;
+  }
+  function dateOf(ms, opts) {
+    var utc = { timeZone: 'UTC' };
+    for (var k in opts) utc[k] = opts[k];
+    return new Date(ms).toLocaleDateString('en-GB', utc);
+  }
+
+  // The average place in opts of the answers counted in per (one list of
+  // counts per bucket), and how many there are; null for none.
+  function avgOf(per) {
+    var s = 0, k = 0;
+    per.forEach(function (counts) { counts.forEach(function (m, i) { s += i * m; k += m; }); });
+    return k ? { v: s / k, n: k } : null;
+  }
+
+  function renderTrend(out) {
+    var node = $('trend'), list = scope();
+    drawnWidth = node.clientWidth;
+    // The newest record's day, should the browser's clock be behind the server's.
+    var today = Math.max(Date.parse(dayStr(0)), list.length ? Date.parse(list[0].day) : 0);
+    var first = state.period !== 'all' ? Date.parse(dayStr(Number(state.period) - 1)) : list.length ? Date.parse(list[list.length - 1].day) : today;
+    var weekly = (today - first) / DAY + 1 > LONG;
+    // A week starts on its Monday.
+    if (weekly) first -= (new Date(first).getUTCDay() + 6) % 7 * DAY;
+    var step = weekly ? 7 * DAY : DAY, n = Math.floor((today - first) / step) + 1;
+    var win = WINDOW[weekly ? 'week' : 'day'];
+    function bucketOf(day) { return Math.floor((Date.parse(day) - first) / step); }
+
+    // A chart's answers are counted by their place in opts, lowest first, in
+    // per: bucket b's counts at b + win - 1, so the window before bucket 0
+    // fits. Fun says its average as the 1 to 5 the tile does.
+    var charts = [{ q: 'Fun', of: function (r) { return r.fun; }, opts: FACES.map(function (face, i) { return [i + 1, face]; }), avg: function (v) { return (v + 1).toFixed(1); } }]
+      .concat((out.trends || []).map(function (t) { return { q: t[0], of: t[1], opts: t[2] }; }));
+    charts.forEach(function (c) {
+      var keys = c.opts.map(function (o) { return String(o[0]); });
+      c.at = function (r) { return keys.indexOf(String(c.of(r))); };
+      c.per = [];
+      for (var j = 0; j < n + win[0] - 1; j++) c.per.push(c.opts.map(function () { return 0; }));
+    });
+    var held = [];
+    for (var b = 0; b < n; b++) held.push([]);
+    list.forEach(function (r) {
+      var b = bucketOf(r.day);
+      if (b <= -win[0] || b >= n) return;
+      if (b >= 0) held[b].push(r);
+      charts.forEach(function (c) { var i = c.at(r); if (i >= 0) c.per[b + win[0] - 1][i]++; });
+    });
+    if (!held.some(function (h) { return h.length; })) {
+      fill(node, [el('p', 'empty', 'Nothing was sent in this period.')]);
+      fill($('trend-legend'), []);
+      return;
+    }
+    charts.forEach(function (c) {
+      c.roll = [];
+      for (var b = 0; b < n; b++) c.roll.push(avgOf(c.per.slice(b, b + win[0])));
+    });
+
+    // The day each build first sent feedback; the game's very first build is no news.
+    var since = map(), earliest = '';
+    records.forEach(function (r) {
+      if (r.game !== state.game) return;
+      if (!earliest || r.day < earliest) earliest = r.day;
+      if (!since[r.build] || r.day < since[r.build]) since[r.build] = r.day;
+    });
+    function isNew(build) { return since[build] !== earliest && Date.parse(since[build]) >= first; }
+    var launches = map();
+    Object.keys(since).filter(isNew).forEach(function (build) { (launches[since[build]] = launches[since[build]] || []).push(build); });
+
+    // The x-axis ends with today, even when its week goes on.
+    var width = drawnWidth, left = 74, right = 36, top = 20, xEnd = width - right;
+    var dayW = (xEnd - left) / ((today - first) / DAY + 1), bw = dayW * step / DAY;
+    function mid(b) { return Math.min(left + (b + 0.5) * bw, xEnd - dayW / 2); }
+    var root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    var y = top;
+    charts.forEach(function (c) {
+      svg(root, 'text', 'ttitle', { x: 0, y: y + 12 }).textContent = c.q;
+      c.y0 = y + 20; y = c.y0 + c.opts.length * ROW + 22;
+      // An answer's row, by its place in opts: the highest on top.
+      c.yAt = function (i) { return c.y0 + (c.opts.length - 0.5 - i) * ROW; };
+      c.opts.forEach(function (o, i) {
+        svg(root, 'line', 'tgrid', { x1: left, x2: xEnd, y1: c.yAt(i), y2: c.yAt(i) });
+        svg(root, 'text', 'tlabel', { x: left - 8, y: c.yAt(i) + 4, 'text-anchor': 'end' }).textContent = o[1];
+      });
+    });
+    var bottom = y - 22;
+
+    var labelEnd = -Infinity;
+    Object.keys(launches).sort().forEach(function (day) {
+      var x = Math.round(left + (Date.parse(day) - first) / step * bw) + 0.5;
+      svg(root, 'line', 'tbuild', { x1: x, x2: x, y1: top - 4, y2: bottom });
+      var label = launches[day].map(function (build) { return build.replace(/ \(.*$/, ''); })
+        .filter(function (v, i, all) { return all.indexOf(v) === i; }).join(', ');
+      var w = label.length * 6.5, end = x + 4 + w > width;
+      if ((end ? x - 4 - w : x + 4) < labelEnd + 8) return;
+      labelEnd = end ? x - 4 : x + 4 + w;
+      svg(root, 'text', 'tbuild-label', { x: end ? x - 4 : x + 4, y: 11, 'text-anchor': end ? 'end' : 'start' }).textContent = label;
+    });
+
+    // Days: every one when there are few, else Mondays. Weeks: each month's
+    // first, with the year on the first label and on January's.
+    var tickEnd = -Infinity;
+    for (b = 0; b < n; b++) {
+      var t = first + b * step, date = new Date(t);
+      var at = weekly ? b > 0 && new Date(t - step).getUTCMonth() !== date.getUTCMonth() : n <= 10 || date.getUTCDay() === 1;
+      if (!at || mid(b) - tickEnd < 52) continue;
+      svg(root, 'text', 'tlabel', { x: mid(b), y: bottom + 18, 'text-anchor': 'middle' }).textContent =
+        weekly ? dateOf(t, tickEnd < 0 || date.getUTCMonth() === 0 ? { month: 'short', year: 'numeric' } : { month: 'short' }) : dateOf(t, { day: 'numeric', month: 'short' });
+      tickEnd = mid(b);
+    }
+
+    // Under the dots: one column per day (week) to hover, with its counts.
+    for (b = 0; b < n; b++) {
+      var day = first + b * step, sent = held[b], homes = couches(sent);
+      if (!sent.length && !charts.some(function (c) { return c.roll[b]; })) continue;
+      var lines = [weekly ? 'Week of ' + dateOf(day, { day: 'numeric', month: 'short', year: 'numeric' }) : dateOf(day, LONG_DATE),
+        sent.length ? sent.length + ' sent from ' + homes + (homes === 1 ? ' couch' : ' couches') : 'Nothing sent'];
+      charts.forEach(function (c) {
+        var counts = c.per[b + win[0] - 1], own = avgOf([counts]);
+        var parts = c.opts.map(function (o, i) { return counts[i] ? o[1] + ' ' + counts[i] : ''; }).filter(Boolean);
+        var line = c.q + ': ' + (parts.length ? parts.join(', ') : 'no answers');
+        if (c.avg) line += (own ? ', average ' + c.avg(own.v) : '') + (c.roll[b] ? ', last ' + win[1] + ' ' + c.avg(c.roll[b].v) : '');
+        lines.push(line);
+      });
+      // New as the dashed lines have it, whatever the filters let through.
+      var fresh = Object.keys(since).filter(function (build) { return isNew(build) && bucketOf(since[build]) === b; });
+      var builds = count(sent, function (r) { return r.build; });
+      var names = Object.keys(builds).filter(function (x) { return fresh.indexOf(x) < 0; }).sort(function (x, z) { return builds[z] - builds[x]; });
+      if (fresh.length) lines.push('New: ' + fresh.join(', '));
+      if (names.length) lines.push((fresh.length ? 'Also: ' : 'Build: ') + names.join(', '));
+      var col = tipped(svg(root, 'g', 'tcol', {}), lines.join('\n'));
+      svg(col, 'rect', '', { x: left + b * bw, y: top, width: Math.min(bw, xEnd - left - b * bw), height: bottom - top });
+      svg(col, 'line', '', { x1: mid(b), x2: mid(b), y1: top, y2: bottom });
+    }
+
+    // Every answer, at its day. One submission's dots line up across the charts.
+    list.forEach(function (r) {
+      var d = Date.parse(r.day), tip = '';
+      if (d < first) return;
+      var x = (left + ((d - first) / DAY + 0.15 + 0.7 * r.jitter[0]) * dayW).toFixed(1);
+      charts.forEach(function (c) {
+        var i = c.at(r);
+        if (i < 0) return;
+        var dot = svg(root, 'circle', 'tpt', { cx: x, cy: (c.yAt(i) + (r.jitter[1] - 0.5) * ROW * 0.7).toFixed(1), r: 3 });
+        dot.setAttribute('data-tip', tip || (tip = pointTip(r)));
+      });
+    });
+    function pointTip(r) {
+      var lines = [dateOf(Date.parse(r.day), LONG_DATE), charts.map(function (c) { var i = c.at(r); return c.q + ': ' + (i < 0 ? 'no answer' : c.opts[i][1]); }).join(', '), 'Build ' + r.build];
+      if (r.liked) lines.push('Liked: ' + r.liked);
+      if (r.disliked) lines.push('Bugged them: ' + r.disliked);
+      return lines.join('\n');
+    }
+
+    charts.forEach(function (c) {
+      var d = '', pen = 'M', last = -1;
+      c.roll.forEach(function (o, b) {
+        if (!o || o.n < LINE_MIN) { pen = 'M'; return; }
+        var p = mid(b).toFixed(1) + ' ' + c.yAt(o.v).toFixed(1);
+        // A run starts with a line of no length, so a run of one shows as a dot.
+        d += pen === 'M' ? 'M' + p + 'L' + p : 'L' + p;
+        pen = 'L'; last = b;
+      });
+      if (!d) return;
+      svg(root, 'path', 'tline-halo', { d: d });
+      svg(root, 'path', 'tline', { d: d });
+      if (c.avg) svg(root, 'text', 'tend', { x: mid(last) + 8, y: c.yAt(c.roll[last].v) + 4 }).textContent = c.avg(c.roll[last].v);
+    });
+
+    root.setAttribute('viewBox', '0 0 ' + width + ' ' + (bottom + 26));
+    root.setAttribute('width', width);
+    root.setAttribute('height', bottom + 26);
+    fill(node, [root]);
+
+    var keys = [['key--dot', 'One answer'], ['key--line', 'Average answer of the last ' + win[1]]];
+    if (Object.keys(launches).length) keys.push(['key--build', 'First day of a new build']);
+    fill($('trend-legend'), keys.map(function (k) {
+      var entry = el('span');
+      entry.appendChild(el('i', k[0]));
+      entry.appendChild(document.createTextNode(k[1]));
+      return entry;
+    }));
   }
 
   function renderComments(list) {
@@ -290,8 +511,11 @@
     });
     Array.prototype.forEach.call($('ctabs').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === state.tab)); });
     renderShort(list, out, [renderFun(list, out)].concat(out.tiles || []));
+    drawnFrom = out;
+    renderTrend(out);
     renderComments(list);
   }
+  window.addEventListener('resize', function () { if (!$('main').hidden && $('trend').clientWidth !== drawnWidth) renderTrend(drawnFrom); });
   $('short').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-go]'); if (b) $(b.getAttribute('data-go')).scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
@@ -311,17 +535,21 @@
 
   // one tooltip for every mark
   var tip = $('tip');
-  function showTip(el, x, y) { tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+  function showTip(el, x, y) {
+    tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    // Below the pointer when there is no room above it.
+    tip.classList.toggle('tip--below', tip.offsetHeight + 10 > y);
+  }
   document.addEventListener('pointermove', function (ev) {
     var el = ev.target.closest && ev.target.closest('[data-tip]');
     if (!el) { tip.hidden = true; return; }
-    showTip(el, clamp(ev.clientX, 140, window.innerWidth - 140), ev.clientY);
+    showTip(el, clamp(ev.clientX, 160, window.innerWidth - 160), ev.clientY);
   });
   document.addEventListener('focusin', function (ev) {
     var el = ev.target.closest && ev.target.closest('[data-tip]');
     if (!el) { tip.hidden = true; return; }
     var r = el.getBoundingClientRect();
-    showTip(el, clamp(r.left + r.width / 2, 140, window.innerWidth - 140), r.top);
+    showTip(el, clamp(r.left + r.width / 2, 160, window.innerWidth - 160), r.top);
   });
   document.addEventListener('focusout', function () { tip.hidden = true; });
   window.addEventListener('scroll', function () { tip.hidden = true; }, { passive: true });

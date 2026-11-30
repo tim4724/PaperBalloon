@@ -299,7 +299,12 @@
       funLabel: state.cup === 'all' ? 'All cups' : CUP_BY_ID[state.cup].name,
       funRows: state.cup === 'all' ? CUPS.map(function (cup) { return [cup.name, list.filter(function (r) { return r.cup.id === cup.id; })]; }) : [],
       tiles: [renderBots(list), renderPlayers(withStats), renderSteering(list, withStats), renderFastlane(withStats), renderDelay(withStats)],
-      also: withStats.length + ' with stats'
+      also: withStats.length + ' with stats',
+      // As the controller's form names the two questions.
+      trends: [
+        ['Bots', function (r) { return r.answers.bots; }, BOTS],
+        ['Controls', function (r) { return r.answers.controls; }, CTRL]
+      ]
     };
   }
 

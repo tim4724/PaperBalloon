@@ -30,6 +30,7 @@
   --s1: #2a78d6;            /* blue: direct link, players, tilt */
   --s2: #eb6834;            /* orange: relay, buttons */
   --na: #BDB6AE;            /* not supported, a bot's win */
+  --dot-a: .35;             /* one answer on "Is it getting better?" */
   --good: #0ca30c; --good-soft: #8fd68f; --warn: #fab219; --bad: #d03b3b; --bad-soft: #eea0a0;  /* status: good, watch, bad */
   --on-dark: #FFFFFF;
   --on-light: #2A2030;
@@ -42,7 +43,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0C0A12; --panel: #17131E; --ink: #F1EAF4; --ink-2: #BCB1C5; --muted: #8E8496; --line: #2A2333; --grid: #221C2A; --focus: #A493FF; --chip: #221C2A;
-    --s1: #3987e5; --s2: #d95926; --na: #5B5563;
+    --s1: #3987e5; --s2: #d95926; --na: #5B5563; --dot-a: .6;
     --good-soft: #0b5f0b; --bad-soft: #7d2626;
     --on-light: #F1EAF4;
     --moon: none; --sun: block;
@@ -51,7 +52,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0C0A12; --panel: #17131E; --ink: #F1EAF4; --ink-2: #BCB1C5; --muted: #8E8496; --line: #2A2333; --grid: #221C2A; --focus: #A493FF; --chip: #221C2A;
-  --s1: #3987e5; --s2: #d95926; --na: #5B5563;
+  --s1: #3987e5; --s2: #d95926; --na: #5B5563; --dot-a: .6;
   --good-soft: #0b5f0b; --bad-soft: #7d2626;
   --on-light: #F1EAF4;
   --moon: none; --sun: block;
@@ -148,6 +149,31 @@ button.tile:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .st--bad i { background: var(--bad); }
 @media (max-width: 520px) { .srow { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 
+/* over time: drawn by the script as SVG, to the panel's width */
+.trend { min-width: 0; }
+.trend svg { display: block; overflow: visible; font-variant-numeric: tabular-nums; }
+.ttitle { fill: var(--ink-2); font-size: 13px; font-weight: 600; }
+.tlabel { fill: var(--muted); font-size: 11px; }
+.tend { fill: var(--ink-2); font-size: 12px; font-weight: 600; }
+.tgrid { stroke: var(--grid); stroke-width: 1; }
+.tbuild { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.tbuild-label { fill: var(--muted); font-size: 11px; font-weight: 600; }
+/* A dot's transparent stroke is its hover target, wider than the dot. */
+.tpt { fill: var(--s1); fill-opacity: var(--dot-a); stroke: transparent; stroke-width: 8; }
+.tpt:hover { fill-opacity: 1; }
+.tline, .tline-halo { fill: none; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+/* The average in ink, so it stands apart from the answers' blue. */
+.tline { stroke: var(--ink-2); stroke-width: 2; }
+.tline-halo { stroke: var(--panel); stroke-width: 4; }
+.tcol { outline: none; }
+.tcol rect { fill: transparent; }
+.tcol line { stroke: transparent; stroke-width: 1; }
+.tcol:hover line { stroke: var(--ink-2); }
+.tcol:focus-visible line { stroke: var(--focus); stroke-width: 2; }
+.legend .key--dot { width: 7px; height: 7px; border-radius: 50%; background: var(--s1); opacity: var(--dot-a); }
+.legend .key--line { width: 16px; height: 2px; border-radius: 1px; background: var(--ink-2); }
+.legend .key--build { width: 0; height: 13px; border-radius: 0; border-left: 1px dashed var(--muted); }
+
 /* histogram */
 .hists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 560px) { .hists { grid-template-columns: minmax(0, 1fr); } }
@@ -183,8 +209,10 @@ button.tile:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 
 /* tooltip */
 .tip {
-  position: fixed; z-index: 20; pointer-events: none; max-width: 260px;
+  /* Its own width, not what is left right of its anchor; the script keeps it 160px off the edges. */
+  position: fixed; z-index: 20; pointer-events: none; width: max-content; max-width: 320px; white-space: pre-line; overflow-wrap: anywhere;
   background: var(--ink); color: var(--bg); border-radius: 8px; padding: 6px 9px; font-size: 13px; line-height: 1.35;
   translate: -50% calc(-100% - 10px);
 }
+.tip--below { translate: -50% 18px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
