@@ -1,6 +1,7 @@
 // Tiny Track Party's view on the feedback desk (feedback-desk.js, whose header
 // says what a view is): the cup and TV filters, fun per cup, and the panels
-// on bots, race winners, steering, the direct link and delay. Its markup is
+// on bots, race winners, players per race, steering, the direct link and
+// delay. Its markup is
 // the data-game="tinytrack" parts of admin/feedback/index.html.
 //
 // It reads the game's own block of a record, `data`: { cup: { id, name },
@@ -233,8 +234,24 @@
     return out;
   }
 
-  function renderPlayers(list) {
-    var races = uniqueRaces(list);
+  // The players in a race: its cars that aren't bots. The controller leaves
+  // out cars still joining, and a race takes MAX_PLAYERS (4) at most.
+  var CREW = [['1', '1 player', 'var(--players-1)', 'on-pale'], ['2', '2 players', 'var(--players-2)', 'on-pale'], ['3', '3 players', 'var(--players-3)'], ['4', '4 players', 'var(--players-4)']];
+  function playersIn(race) { return race.order.filter(function (o) { return o !== 'bot'; }).length; }
+
+  // The bar and its small print count the same races: those of 1 to 4 players.
+  function renderCrew(races) {
+    var cups = state.cup === 'all' ? [{ name: 'All cups', all: true }].concat(CUPS) : [CUP_BY_ID[state.cup]];
+    fill($('crew'), cups.map(function (cup) {
+      var by = count(races.filter(function (race) { return cup.all || race.cup === cup.id; }), playersIn);
+      var n = 0, players = 0;
+      CREW.forEach(function (c) { n += by[c[0]] || 0; players += c[0] * (by[c[0]] || 0); });
+      return stackRow(cup.name, segsFrom(CREW, by), n ? n + (n === 1 ? ' race, ' : ' races, ') + (players / n).toFixed(1) + ' on average' : 'no races');
+    }));
+    fill($('crew-legend'), legend(CREW.map(function (c) { return [c[1], c[2]]; })));
+  }
+
+  function renderPlayers(races) {
     var cups = state.cup === 'all' ? CUPS : [CUP_BY_ID[state.cup]];
     var all = { wins: 0, rn: 0 }, toughest = null;
     fill($('pvb'), cups.map(function (cup) {
@@ -294,11 +311,12 @@
       b.setAttribute('data-v', c.id);
       return b;
     }));
-    var withStats = list.filter(hasStats);
+    var withStats = list.filter(hasStats), races = uniqueRaces(withStats);
+    renderCrew(races);
     return {
       funLabel: state.cup === 'all' ? 'All cups' : CUP_BY_ID[state.cup].name,
       funRows: state.cup === 'all' ? CUPS.map(function (cup) { return [cup.name, list.filter(function (r) { return r.cup.id === cup.id; })]; }) : [],
-      tiles: [renderBots(list), renderPlayers(withStats), renderSteering(list, withStats), renderFastlane(withStats), renderDelay(withStats)],
+      tiles: [renderBots(list), renderPlayers(races), renderSteering(list, withStats), renderFastlane(withStats), renderDelay(withStats)],
       also: withStats.length + ' with stats',
       // As the controller's form names the two questions.
       trends: [

@@ -81,14 +81,21 @@
     </div>
 
     <div class="grid2" data-game="tinytrack">
-      <section class="panel" id="p-pvb">
-        <div class="panel__head"><h2>Who wins the races?</h2></div>
-        <div class="rows" id="pvb"></div>
-        <div class="legend" id="pvb-legend"></div>
-        <details class="more-d"><summary>By car</summary><div class="more-d__body">
-          <div class="rows" id="cars"></div>
-        </div></details>
-      </section>
+      <div class="stack">
+        <section class="panel" id="p-pvb">
+          <div class="panel__head"><h2>Who wins the races?</h2></div>
+          <div class="rows" id="pvb"></div>
+          <div class="legend" id="pvb-legend"></div>
+          <details class="more-d"><summary>By car</summary><div class="more-d__body">
+            <div class="rows" id="cars"></div>
+          </div></details>
+        </section>
+        <section class="panel" id="p-crew">
+          <div class="panel__head"><h2>How many race together?</h2></div>
+          <div class="rows" id="crew"></div>
+          <div class="legend" id="crew-legend"></div>
+        </section>
+      </div>
       <section class="panel" id="p-steer">
         <div class="panel__head"><h2>Tilt or buttons?</h2></div>
         <p class="sub">What they steer with</p>

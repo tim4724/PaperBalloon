@@ -31,6 +31,7 @@
   --s2: #eb6834;            /* orange: relay, buttons */
   --na: #BDB6AE;            /* not supported, a bot's win */
   --dot-a: .35;             /* one answer on "Is it getting better?" */
+  --players-1: #84b9f3; --players-2: #338ced; --players-3: #1b64be; --players-4: #0e3d7e;  /* players in a race: one blue, light to dark (dataviz ordinal ramp, validated per mode) */
   --good: #0ca30c; --good-soft: #8fd68f; --warn: #fab219; --bad: #d03b3b; --bad-soft: #eea0a0;  /* status: good, watch, bad */
   --on-dark: #FFFFFF;
   --on-light: #2A2030;
@@ -44,6 +45,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0C0A12; --panel: #17131E; --ink: #F1EAF4; --ink-2: #BCB1C5; --muted: #8E8496; --line: #2A2333; --grid: #221C2A; --focus: #A493FF; --chip: #221C2A;
     --s1: #3987e5; --s2: #d95926; --na: #5B5563; --dot-a: .6;
+    --players-1: #b6d5f8; --players-2: #6aabf1; --players-3: #2370cd; --players-4: #1757ac;
     --good-soft: #0b5f0b; --bad-soft: #7d2626;
     --on-light: #F1EAF4;
     --moon: none; --sun: block;
@@ -53,6 +55,7 @@
 :root[data-theme="dark"] {
   --bg: #0C0A12; --panel: #17131E; --ink: #F1EAF4; --ink-2: #BCB1C5; --muted: #8E8496; --line: #2A2333; --grid: #221C2A; --focus: #A493FF; --chip: #221C2A;
   --s1: #3987e5; --s2: #d95926; --na: #5B5563; --dot-a: .6;
+  --players-1: #b6d5f8; --players-2: #6aabf1; --players-3: #2370cd; --players-4: #1757ac;
   --good-soft: #0b5f0b; --bad-soft: #7d2626;
   --on-light: #F1EAF4;
   --moon: none; --sun: block;
@@ -110,6 +113,8 @@ h1 { margin: 0; font-weight: 600; font-size: clamp(28px, 3.6vw, 38px); line-heig
 /* panels */
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+/* Two panels sharing one cell of a grid2, one under the other. */
+.stack { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 18px; min-width: 0; display: grid; gap: 12px; align-content: start; }
 .panel__head { display: grid; gap: 2px; }
 .panel h2 { margin: 0; font-size: 18px; font-weight: 600; text-wrap: balance; }
@@ -141,7 +146,7 @@ button.tile:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .seg:only-child { border-radius: 4px; }
 .seg.on-dark { color: var(--on-dark); }
 .seg.on-light { color: var(--on-light); }
-.seg.on-warn { color: #0b0b0b; }
+.seg.on-warn, .seg.on-pale { color: #0b0b0b; }
 .st { font-style: normal; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .st i { width: 9px; height: 9px; border-radius: 50%; }
 .st--good i { background: var(--good); }
