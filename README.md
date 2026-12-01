@@ -32,7 +32,7 @@ self-hosted in `assets/fonts/`.
 One face (Outfit) everywhere. `assets/site.css` holds what the pages share: a
 bar-less header (the wordmark alone; the balloon mark is the favicon and
 launcher icon), pill buttons, the footer and the sky parts the pages open with.
-The home hero shows the flagship poster on a drawn TV under the dusk, with the
+The home hero shows one game's poster on a drawn TV under the dusk, with the
 fleet's balloons in it; the contact page is that opening in a lighter dose.
 Posters are shown whole, never cropped, and nothing sits on them. The sunset
 gradient fills only a page's one primary button; nothing has a shadow or glow,
@@ -62,7 +62,7 @@ itself.
   the square brand mark (nearby-room / rejoin cards in the launcher). The apps
   match their bundled copy by **filename**, and cache anything they didn't
   ship by URL without revalidating — so re-rendered artwork ships under a new name
-  (`…-v2.webp`) here, in both app bundles and in the home page's hero `srcset`;
+  (`…-v2.webp`) here, in both app bundles and wherever the home pages use it;
   never as a `?v=` bump, which the filename match would swallow.
   `video` is a trailer on the game's own server; the apps cache it by
   full URL forever too, but ship no copy to match, so a re-rendered trailer is a

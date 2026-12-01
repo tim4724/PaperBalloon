@@ -1,4 +1,4 @@
-/* Home page (EN root + /de/), on site.css: a centred pitch over the flagship
+/* Home page (EN root + /de/), on site.css: a centred pitch over one game's
    poster, shown whole on a drawn TV, under the dusk sky with the fleet in it:
    the app icon's sunset balloon leading sea, gold and dusk. */
 
@@ -139,7 +139,7 @@ body { background: linear-gradient(var(--bg), var(--bg)) var(--sky-high); }
   padding-top: 32px;
   text-align: left;
 }
-.feature__name { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
+.feature__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
 .feature__tagline { font-size: 16px; color: var(--on-surface-variant); margin-top: 2px; }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -204,6 +204,7 @@ body { background: linear-gradient(var(--bg), var(--bg)) var(--sky-high); }
   font-weight: 600;
   padding: 5px 11px;
   border-radius: 999px;
+  letter-spacing: normal;
   white-space: nowrap;
 }
 .tag--beta { background: var(--tag-beta-bg); color: var(--tag-beta-ink); }
@@ -563,7 +564,7 @@ body { background: linear-gradient(var(--bg), var(--bg)) var(--sky-high); }
   .tv__stand { width: 32px; height: 16px; }
   .tv__stand::after { width: 150px; height: 5px; margin-left: -75px; border-radius: 5px 5px 2px 2px; }
   .feature figcaption { flex-direction: column; gap: 24px; padding-top: 20px; text-align: center; }
-  .hero__ctas { justify-content: center; }
+  .feature__name, .hero__ctas { justify-content: center; }
   .section { padding-top: 72px; }
   /* The footer keeps the sections' rhythm, not the desktop's wide margin. */
   .footer--home { margin-top: 40px; padding-top: 32px; }
