@@ -15,7 +15,10 @@ permissions:
 
 env:
   # The document root, relative to the SFTP login directory: the site's own
-  # folder, set as the domain's Startverzeichnis in konsoleH (see README).
+  # folder, set as the domain's Startverzeichnis in konsoleH (Serverkonfiguration
+  # › Startverzeichnis setzen), and the target of the test. and mta-sts.
+  # subdomains. Apache applies every .htaccess above it too, so public_html
+  # itself must never hold one.
   REMOTE_DIR: public_html/paperballoon.games
 
 concurrency: deploy

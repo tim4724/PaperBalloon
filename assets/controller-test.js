@@ -2,7 +2,10 @@
    launcher⇄game touchpoint in Paper Balloon Controller's CONTRACT.md, so the shell can
    be tested without a real game and a game author can see each one behave.
    Every shell call is feature-detected, so this page is also a working (inert)
-   browser page — which is the contract's central rule, not a nicety. */
+   browser page — which is the contract's central rule, not a nicety.
+   Change it in the same change as the contract. The controller repo's UI tests
+   drive the deployed page by its element ids and button labels, so renaming
+   one breaks their CI. */
 (function () {
   'use strict';
 
