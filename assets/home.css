@@ -189,7 +189,7 @@ body { background: linear-gradient(var(--bg), var(--bg)) var(--sky-high); }
 .game__players svg { width: 20px; height: 20px; }
 /* Where a game runs: one ghost pill (.btn--ghost, smaller) per platform in
    the card's footer, each linking to the game there. The sunset stays on the
-   hero's one button. Only platforms visitors can open today are listed. */
+   hero's primary button. Only platforms visitors can open today are listed. */
 /* Side by side where they fit, else one a row (German on a small phone). */
 .game__acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 22px; }
 .game__act { flex: 1; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; }
@@ -566,8 +566,8 @@ body { background: linear-gradient(var(--bg), var(--bg)) var(--sky-high); }
   .feature figcaption { flex-direction: column; gap: 24px; padding-top: 20px; text-align: center; }
   .feature__name, .hero__ctas { justify-content: center; }
   /* Like the game cards: with three buttons, play gets its own row and the TV buttons pair below. */
-  .hero__ctas { display: grid; grid-template-columns: 1fr 1fr; }
-  .hero__ctas .btn:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+  .hero__ctas .btn { flex: 1; }
+  .hero__ctas .btn:first-child:nth-last-child(3) { flex-basis: 100%; }
   .section { padding-top: 72px; }
   /* The footer keeps the sections' rhythm, not the desktop's wide margin. */
   .footer--home { margin-top: 40px; padding-top: 32px; }
