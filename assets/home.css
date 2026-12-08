@@ -565,6 +565,9 @@ body { background: linear-gradient(var(--bg), var(--bg)) var(--sky-high); }
   .tv__stand::after { width: 150px; height: 5px; margin-left: -75px; border-radius: 5px 5px 2px 2px; }
   .feature figcaption { flex-direction: column; gap: 24px; padding-top: 20px; text-align: center; }
   .feature__name, .hero__ctas { justify-content: center; }
+  /* Like the game cards: with three buttons, play gets its own row and the TV buttons pair below. */
+  .hero__ctas { display: grid; grid-template-columns: 1fr 1fr; }
+  .hero__ctas .btn:first-child:nth-last-child(3) { grid-column: 1 / -1; }
   .section { padding-top: 72px; }
   /* The footer keeps the sections' rhythm, not the desktop's wide margin. */
   .footer--home { margin-top: 40px; padding-top: 32px; }
