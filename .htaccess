@@ -91,7 +91,7 @@ Header always set X-Robots-Tag "noindex, nofollow" "expr=%{HTTP_HOST} == 'test.p
 # each page's links with ?v=<hash of the file>; the repo's pages link them
 # bare, so a local preview always shows the file as it is.
 Header always set Cache-Control "no-cache"
-<FilesMatch "\.(webp|woff2)$">
+<FilesMatch "\.(webp|jpg|woff2)$">
   Header always set Cache-Control "public, max-age=31536000, immutable"
 </FilesMatch>
 <FilesMatch "\.(css|js)$">
