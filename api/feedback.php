@@ -19,9 +19,8 @@
 //   decide; the privacy policy names the kinds of data, not each field.
 // Every field is rebuilt by record(): nothing the request carries beyond it
 // reaches the file, and neither does the IP address, the user agent or a time
-// finer than the day. A month's file is deleted once it is KEEP_MONTHS old:
-// here with each submission, and by feedback-data.php whenever the desk loads,
-// so a game nobody sends from any more does not keep its files.
+// finer than the day. Cron drops files past KEEP_MONTHS. Submissions and
+// desk loads do the same in case a scheduled run was missed.
 //
 // The only other state is the rate limit, as for the contact form: a hash of
 // each sender's IP address (sender() in lib.php) with the time of each

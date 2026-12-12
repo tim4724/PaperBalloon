@@ -18,7 +18,8 @@ env:
   # folder, set as the domain's Startverzeichnis in konsoleH (Serverkonfiguration
   # › Startverzeichnis setzen), and the target of the test. and mta-sts.
   # subdomains. Apache applies every .htaccess above it too, so public_html
-  # itself must never hold one.
+  # itself must never hold one. Keep this path in sync with the require
+  # in tools/paperballoon-cleanup.php.
   REMOTE_DIR: public_html/paperballoon.games
 
 concurrency: deploy
@@ -32,8 +33,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The site is the repo minus its tooling. esbuild minifies the CSS/JS in
-      # place, same names, so the repo keeps the readable sources. JS is held
+      # The bundle holds the site and a separate CLI cleanup script.
+      # esbuild minifies CSS and JS in place in the site copy. JS is held
       # to ES5, the syntax it is written in, so minifying never raises what a
       # browser or launcher webview must support. Then every page's link to a
       # stylesheet or script gets ?v=<hash of the file>: .htaccess caches
@@ -46,17 +47,19 @@ jobs:
           for f in games-manifest.json .well-known/assetlinks.json .well-known/apple-app-site-association; do
             jq empty "$f"
           done
+          mkdir -p "$RUNNER_TEMP/bundle/site"
           rsync -a --exclude .git --exclude .github --exclude .gitignore \
-            --exclude README.md --exclude tools ./ "$RUNNER_TEMP/site/"
-          cd "$RUNNER_TEMP/site"
+            --exclude README.md --exclude tools ./ "$RUNNER_TEMP/bundle/site/"
+          cp tools/paperballoon-cleanup.php "$RUNNER_TEMP/bundle/"
+          cd "$RUNNER_TEMP/bundle/site"
           npx --yes esbuild@0.28.2 assets/*.js --minify --target=es5 --outdir=assets --allow-overwrite --log-level=warning
           npx --yes esbuild@0.28.2 assets/*.css --minify --outdir=assets --allow-overwrite --log-level=warning
-          pages=$(find . -name '*.html')
+          mapfile -d '' -t pages < <(find . -name '*.html' -print0)
           for f in assets/*.css assets/*.js; do
             v=$(sha256sum "$f" | cut -c1-10)
-            sed -i -E "s#\"/$f(\?v=[^\"]*)?\"#\"/$f?v=$v\"#g" $pages
+            sed -i -E "s#\"/$f(\?v=[^\"]*)?\"#\"/$f?v=$v\"#g" "${pages[@]}"
           done
-          if grep -nE '/assets/[^"?]+\.(css|js)"' $pages; then
+          if grep -nE '/assets/[^"?]+\.(css|js)"' "${pages[@]}"; then
             echo "unstamped stylesheet or script link" >&2
             exit 1
           fi
@@ -67,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: site
-          path: ${{ runner.temp }}/site
+          path: ${{ runner.temp }}/bundle
           include-hidden-files: true   # .htaccess and .well-known/
           if-no-files-found: error
           retention-days: 1
@@ -80,7 +83,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: site
-          path: ${{ runner.temp }}/site
+          path: ${{ runner.temp }}/bundle
 
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
@@ -88,8 +91,8 @@ jobs:
       # Every file goes up under a temporary name and is renamed over the old
       # one, so a request sees the old or the new file, never a half-written
       # one (which the year-long cache on CSS/JS would keep). Passes in order,
-      # stopping at the first failure: everything but the pages first, then
-      # the pages. A visitor who loads a page mid-upload then never gets one
+      # stopping at the first failure: site assets and PHP, the cleanup
+      # script in the SFTP home, then the pages. A visitor never gets a page
       # that points at a file (a new ?v=, a new poster) the server doesn't have
       # yet. A minute later, whatever the repo no longer has is deleted, so a
       # removed page or endpoint doesn't stay live; the minute lets a page
@@ -114,10 +117,11 @@ jobs:
             set net:max-retries 2
             set cmd:fail-exit yes
             set xfer:use-temp-file yes
-            mirror --reverse --no-perms --parallel=4 --exclude-glob '*.html' $RUNNER_TEMP/site $REMOTE_DIR
-            mirror --reverse --no-perms --parallel=4 --include-glob '*.html' $RUNNER_TEMP/site $REMOTE_DIR
+            mirror --reverse --no-perms --parallel=4 --exclude-glob '*.html' $RUNNER_TEMP/bundle/site $REMOTE_DIR
+            put $RUNNER_TEMP/bundle/paperballoon-cleanup.php -o paperballoon-cleanup.php
+            mirror --reverse --no-perms --parallel=4 --include-glob '*.html' $RUNNER_TEMP/bundle/site $REMOTE_DIR
             sleep 60
-            mirror --reverse --no-perms --only-missing --delete --exclude-glob .well-known/acme-challenge/ $RUNNER_TEMP/site $REMOTE_DIR
+            mirror --reverse --no-perms --only-missing --delete --exclude-glob .well-known/acme-challenge/ $RUNNER_TEMP/bundle/site $REMOTE_DIR
             bye"
           {
             echo "### Production deploy ${GITHUB_REF_NAME}"
@@ -149,7 +153,7 @@ jobs:
           check 200 https://paperballoon.games/.well-known/assetlinks.json
           check 200 https://test.paperballoon.games/health
           same() { # URL, file of this build
-            if curl -sf --max-time 15 "$1" | cmp -s - "$RUNNER_TEMP/site/$2"; then
+            if curl -sf --max-time 15 "$1" | cmp -s - "$RUNNER_TEMP/bundle/site/$2"; then
               echo "this build: $1"
             else
               echo "not this build: $1"

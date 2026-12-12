@@ -42,8 +42,7 @@ if ($status !== 200) {
 // The stored lines are JSON already, so they go out as they are, joined into
 // an array: the whole set is never held in memory.
 header('Content-Type: application/json');
-// feedback.php drops the months past KEEP_MONTHS when a submission arrives. If
-// nobody sends any more the files would stay, so the desk drops them too.
+// Also enforce retention at read time in case a scheduled run was missed.
 drop_old_feedback($dir);
 $comma = '';
 echo '[';

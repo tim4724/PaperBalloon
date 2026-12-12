@@ -49,3 +49,23 @@ Push a bare-semver tag, or run Deploy from the Actions tab. The deploy adds
 new `id` in the `_mta-sts` TXT record at Cloudflare. Before mail moves off
 Hetzner, add the new MX host to `mx:` (or set `mode: none`), wait out the
 current `max_age`, then switch the MX. Failures are reported daily to tlsrpt@.
+
+### Scheduled cleanup
+
+Deploy uploads `tools/paperballoon-cleanup.php` to the SFTP home, beside
+`public_html`. After the first deployment, add one job in
+[konsoleH → Cronjobs → Hinzufügen](https://docs.hetzner.com/de/managed/administration-on-konsoleh/cronmanager/).
+Replace `<login>` with the main hosting account's SFTP username.
+
+| Field | Value |
+| --- | --- |
+| Interpreter | PHP (`/usr/bin/php`, the version set in konsoleH) |
+| Skript (absoluter Pfad) | `/usr/home/<login>/paperballoon-cleanup.php` |
+| Ausführungszeiten → Freitext | `0 * * * *` |
+| Exklusive Ausführung | Checked |
+
+Check **Logdatei anzeigen** after the next full hour. The script runs silently
+on success and exits with an error if cleanup fails. The script and the
+endpoints share the retention periods in [api/lib.php](api/lib.php).
+`KEEP_MONTHS` includes the current UTC month of feedback and `KEEP_LOG_DAYS`
+includes today’s UTC log. The endpoints also clean up if a run is missed.

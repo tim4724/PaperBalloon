@@ -189,6 +189,8 @@ hour_passes /var/www/contact-ratelimit.json
 message 204 "an hour later" -d 'message=hi'
 
 echo "# Error log"
+past_month=$past
+oldest_month=$oldest
 # Days 7 and 6 before today: past the kept days, and the oldest of them.
 past=/var/www/php_logs/$(in_box date -u -d '-7 day' +%F).log
 oldest=/var/www/php_logs/$(in_box date -u -d '-6 day' +%F).log
@@ -196,6 +198,29 @@ in_box sh -c "echo old | tee $past > $oldest"
 message 204 "a message" -d 'message=hi'
 is "drops a day past 7" "$(in_box sh -c "ls $past 2>/dev/null")" ""
 is "keeps the 7th" "$(in_box ls "$oldest")" "$oldest"
+
+echo "# Scheduled cleanup without web traffic"
+in_box mkdir -p /var/www/public_html
+in_box ln -s /var/www/html /var/www/public_html/paperballoon.games
+in_box cp /var/www/html/tools/paperballoon-cleanup.php /var/www/
+cleanup() { docker exec -u www-data "$c" php /var/www/paperballoon-cleanup.php; }
+in_box touch "$past" "$past_month" /var/www/php_logs/000-not-ours.log
+cleanup
+is "cron succeeds as the hosting user" "$?" 0
+is "cron drops expired files" "$(in_box sh -c "ls $past $past_month 2>/dev/null")" ""
+for kept in "$oldest" "$oldest_month" /var/www/php_logs/000-not-ours.log /var/www/feedback/admin.hash; do
+  is "cron keeps $kept" "$(in_box ls "$kept")" "$kept"
+done
+cleanup
+is "cron can run again" "$?" 0
+in_box touch "$past"
+in_box chmod 500 /var/www/php_logs
+cleanup 2>"$tmp/cron-error"
+is "cron reports a failed deletion" "$?" 1
+is "cron explains the failure" "$(grep -c 'could not remove all expired files' "$tmp/cron-error")" 1
+in_box chmod 700 /var/www/php_logs
+cleanup
+is "cron retries the missed file" "$(in_box sh -c "ls $past 2>/dev/null")" ""
 
 # Errors before lib.php runs, such as a parse error, are in the container's own
 # log rather than in php_logs/.
