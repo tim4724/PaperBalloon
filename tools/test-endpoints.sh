@@ -3,8 +3,10 @@
 # PHP version, in a throwaway container, and checks what they answer, store and
 # mail. Needs Docker. The limits and what is kept are the privacy policy's
 # words, so they are held to here.
+# PHP snippets use single quotes to pass PHP variables through unchanged.
+# shellcheck disable=SC2016
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 # The image has no php.ini, so display_errors is on: a warning or an uncaught
 # error lands in a body that should be empty. Mail goes to a file.
@@ -81,7 +83,7 @@ feedback 204 "the game's own page" "$good" "${site[@]}" -H 'Origin: https://tiny
 is "its script may read the answer" "$(header access-control-allow-origin)" https://tinytrack.paperballoon.games
 feedback 204 "a preview's page, not stored" "$good" "${site[@]}" -H 'Origin: https://tinytrack-main.paperballoon.games'
 # Three are stored above; 17 more make PER_SENDER.
-for i in {1..17}; do feedback 204 "up to the sender's limit" "$good" >/dev/null; done
+for _ in {1..17}; do feedback 204 "up to the sender's limit" "$good" >/dev/null; done
 feedback 429 "over the sender's limit" "$good"
 
 stored=$(in_box sh -c 'cat /var/www/feedback/tinytrack-*.jsonl')
@@ -114,12 +116,20 @@ desk 401 "a password that is a list" -d 'password[]=smoke'
 desk 401 "no password" -d 'x=1'
 # What a full disk leaves: half a line. It must not spoil the rest.
 in_box sh -c "printf '{\"day\":' >> $oldest; touch $past"
-for i in {1..11}; do desk 200 "the right password, never counted" -d 'password=smoke' >/dev/null; done
+for _ in {1..11}; do desk 200 "the right password, never counted" -d 'password=smoke' >/dev/null; done
 desk 200 "the right password" -d 'password=smoke'
 is "every whole record" "$(jq length "$tmp/body")" 23
 is "no cookie" "$(header set-cookie)" ""
 is "never cached" "$(header cache-control)" no-store
 is "drops a month past 24 too" "$(in_box sh -c "ls $past 2>/dev/null")" ""
+current=/var/www/feedback/tinytrack-$(months_ago 0).jsonl
+in_box sh -c "printf '{\"day\":' >> $current"
+feedback 204 "append after an interrupted write" "$(plus '"liked":"after fragment"')"
+in_box truncate -s -1 "$current"
+feedback 204 "append after a missing newline" "$(plus '"liked":"after missing newline"')"
+desk 200 "read after both interrupted writes" -d 'password=smoke'
+is "only the incomplete line is skipped" "$(jq length "$tmp/body")" 25
+is "both new records survived" "$(jq -r '.[-2:][].liked' "$tmp/body")" $'after fragment\nafter missing newline'
 # Another request holds the lock, as it does while its password is checked.
 limits=/var/www/feedback/login-ratelimit.json
 in_box touch /tmp/hold
@@ -129,11 +139,21 @@ desk 409 "refused, not queued, while another is checked" --max-time 5 -d 'passwo
 in_box sh -c 'rm /tmp/hold'
 in_box php -r 'flock(fopen($argv[1], "c+"), LOCK_EX);' "$limits"
 desk 200 "answered again after that" -d 'password=smoke'
-for i in {1..7}; do desk 401 "up to ten wrong ones" -d 'password=wrong' >/dev/null; done
+for _ in {1..7}; do desk 401 "up to ten wrong ones" -d 'password=wrong' >/dev/null; done
 desk 429 "over the limit" -d 'password=wrong'
 desk 429 "over the limit, even the right one" -d 'password=smoke'
 hour_passes /var/www/feedback/login-ratelimit.json
 desk 200 "an hour later" -d 'password=smoke'
+
+# A short tail below the file limit still has to fit the entire next line.
+hour_passes /var/www/feedback-ratelimit.json
+in_box truncate -s 52428799 "$current"
+feedback 507 "no room for the whole record" "$good"
+is "no partial append at the monthly limit" "$(in_box stat -c %s "$current")" 52428799
+in_box chmod 400 "$current"
+feedback 500 "cannot open the monthly file for writing" "$good"
+is "only the failed write uses quota" "$(in_box cat /var/www/feedback-ratelimit.json | jq -c '[.all, .by[]] | map(length)')" '[1,1]'
+in_box chmod 600 "$current"
 
 echo "# Contact form"
 message() { expect "$1" "$2" "${@:3}" "$base/api/message"; }
@@ -161,7 +181,7 @@ Bcc:b@example.com
 
 Antwortadresse: someone@example.com'
 # One counted above; 4 more make PER_SENDER.
-for i in {1..4}; do message 204 "up to the sender's limit" -d 'message=hi' >/dev/null; done
+for _ in {1..4}; do message 204 "up to the sender's limit" -d 'message=hi' >/dev/null; done
 message 429 "over the sender's limit" -d 'message=hi'
 is "mails handed over" "$(in_box grep -c '^ARGS' /tmp/mail)" 5
 is "the rate limit keeps hashes and times only" "$(in_box cat /var/www/contact-ratelimit.json | sed -E 's/[0-9a-f]{64}/HASH/g; s/[0-9]{10}(,[0-9]{10})*/TIMES/g')" '{"all":[TIMES],"by":{"HASH":[TIMES]}}'

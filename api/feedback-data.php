@@ -52,7 +52,7 @@ foreach (glob($dir . '/*.jsonl') ?: [] as $path) {
     if (!$file) {
         continue;
     }
-    // feedback.php appends under an exclusive lock: never half a line.
+    // Wait for any append in progress before reading.
     flock($file, LOCK_SH);
     while (($line = fgets($file)) !== false) {
         // A line cut short (a full disk, say) is left out: it would make

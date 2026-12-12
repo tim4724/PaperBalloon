@@ -132,8 +132,7 @@ fwrite($file, json_encode(['all' => $all, 'by' => $bySender]));
 fclose($file);
 http_response_code($status);
 
-// Runs under the rate-limit file's lock, so the size check and the append
-// can't race another submission.
+// The rate-limit lock covers the quota check and the update of both counts.
 function store(array $record, string $dir, array &$all, array &$bySender, int $now): int
 {
     $sender = sender();
@@ -142,18 +141,55 @@ function store(array $record, string $dir, array &$all, array &$bySender, int $n
     }
     // The name is a key of GAMES and the server's clock, never the request's words.
     $path = $dir . '/' . $record['game'] . '-' . gmdate('Y-m', $now) . '.jsonl';
-    if (@filesize($path) > MAX_FILE) {
+    $line = json_encode(['day' => gmdate('Y-m-d', $now)] + $record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $status = (is_dir($dir) || @mkdir($dir, 0700)) ? append_record($path, $line . "\n") : 500;
+    if ($status === 507) {
         return 507;
     }
+    // Count failed writes too, so repeated errors can't flood the log.
     $all[] = $now;
     $bySender[$sender][] = $now;
-    $line = json_encode(['day' => gmdate('Y-m-d', $now)] + $record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if ((!is_dir($dir) && !@mkdir($dir, 0700)) || @file_put_contents($path, $line . "\n", FILE_APPEND | LOCK_EX) === false) {
+    if ($status === 500) {
         error_log('feedback: cannot write ' . $path);
         return 500;
     }
     drop_old_feedback($dir);
     return 204;
+}
+
+// The monthly file's lock covers the size check and the write.
+// An interrupted append may leave either a fragment or a whole record
+// missing only its newline. Separate it from the next record so the desk
+// can skip the fragment and keep every complete one.
+function append_record(string $path, string $line): int
+{
+    $file = @fopen($path, 'c+b');
+    if (!$file) {
+        return 500;
+    }
+    try {
+        if (!flock($file, LOCK_EX) || !($stat = fstat($file))) {
+            return 500;
+        }
+        $size = $stat['size'];
+        if ($size > 0) {
+            if (fseek($file, -1, SEEK_END) !== 0 || ($last = fgetc($file)) === false) {
+                return 500;
+            }
+            if ($last !== "\n") {
+                $line = "\n" . $line;
+            }
+        }
+        if ($size + strlen($line) > MAX_FILE) {
+            return 507;
+        }
+        if (fseek($file, 0, SEEK_END) !== 0 || @fwrite($file, $line) !== strlen($line) || !@fflush($file)) {
+            return 500;
+        }
+        return 204;
+    } finally {
+        fclose($file);
+    }
 }
 
 // The submission as it is stored: version 1 of the envelope, field by field,
