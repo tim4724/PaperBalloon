@@ -8,9 +8,8 @@ share. The phone app is
 
 ## How it works
 
-Plain HTML, CSS and JavaScript on Apache with PHP (Hetzner Webhosting),
-nothing to build locally. The files' own comments say what each is for; this
-covers what spans files.
+Plain HTML, CSS and JavaScript on Apache with PHP 8.6 (Hetzner Webhosting).
+The PHP endpoints use `mbstring` and `posix`. The site needs no build step.
 
 - The controller apps fetch `games-manifest.json` on every launch. To change a
   game's art or trailer, follow the controller repo's
@@ -23,9 +22,12 @@ covers what spans files.
 
 ## Local preview
 
+The preview and endpoint tests both build from `tools/Dockerfile`. Update
+its PHP version when changing the version in konsoleH.
+
 ```sh
-docker run --rm -p 8000:80 -v "$PWD":/var/www/html:ro php:8.5-apache sh -c '
-  chown www-data /var/www && a2enmod -q rewrite headers && exec apache2-foreground'
+docker build -t paperballoon-php - < tools/Dockerfile
+docker run --rm -p 8000:80 -v "$PWD":/var/www/html:ro paperballoon-php
 ```
 
 The contact form can't send mail there; `tools/test-endpoints.sh` tests the

@@ -8,15 +8,13 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
+image=$(docker build -q - < tools/Dockerfile) || exit 1
 # The image has no php.ini, so display_errors is on: a warning or an uncaught
 # error lands in a body that should be empty. Mail goes to a file.
-c=$(docker run -d --rm -p 127.0.0.1::80 -v "$PWD":/var/www/html:ro php:8.5-apache sh -c '
+c=$(docker run -d --rm -p 127.0.0.1::80 -v "$PWD":/var/www/html:ro "$image" sh -c '
   printf "#!/bin/sh\n{ echo \"ARGS \$*\"; cat; } >> /tmp/mail\n" > /usr/local/bin/to-file &&
   chmod +x /usr/local/bin/to-file &&
   echo "sendmail_path = /usr/local/bin/to-file" > /usr/local/etc/php/conf.d/mail.ini &&
-  chown www-data /var/www &&
-  a2enmod -q rewrite headers &&
-  sed -i "s/AllowOverride None/AllowOverride All/" /etc/apache2/apache2.conf &&
   exec apache2-foreground') || exit 1
 tmp=$(mktemp -d)
 trap 'docker rm -f "$c" >/dev/null; rm -rf "$tmp"' EXIT
@@ -134,7 +132,10 @@ is "both new records survived" "$(jq -r '.[-2:][].liked' "$tmp/body")" $'after f
 limits=/var/www/feedback/login-ratelimit.json
 in_box touch /tmp/hold
 docker exec -d "$c" php -r '$f = fopen($argv[1], "c+"); flock($f, LOCK_EX); touch("/tmp/held"); while (file_exists("/tmp/hold")) { usleep(50000); clearstatcache(); }' "$limits"
-in_box sh -c 'while [ ! -e /tmp/held ]; do sleep 0.1; done'
+in_box timeout 10 sh -c 'while [ ! -e /tmp/held ]; do sleep 0.1; done' || {
+  echo "FAIL the test helper did not signal that it held the login lock" >&2
+  exit 1
+}
 desk 409 "refused, not queued, while another is checked" --max-time 5 -d 'password=smoke'
 in_box sh -c 'rm /tmp/hold'
 in_box php -r 'flock(fopen($argv[1], "c+"), LOCK_EX);' "$limits"

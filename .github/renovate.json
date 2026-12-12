@@ -1,4 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>tim4724/renovate-config"]
+  "extends": ["github>tim4724/renovate-config"],
+  "packageRules": [
+    {
+      "description": "Keep the preview and tests on the PHP version selected in konsoleH.",
+      "matchFileNames": ["tools/Dockerfile"],
+      "matchDepNames": ["php"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    }
+  ]
 }
