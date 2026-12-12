@@ -11,7 +11,8 @@
 // - prepare() looks at its shape once. `stats` is missing when the player
 //   switched it off, and is treated as missing when it is not what the charts
 //   need. Such a record counts for ratings and comments and is left out of
-//   everything measured.
+//   everything measured. Unknown bots and controls answers are omitted from
+//   the charts, tiles and comment labels.
 // - Cups and cars are whatever the records name, never a list kept here.
 (function () {
   var D = window.FeedbackDesk, $ = D.$, el = D.el, fill = D.fill, count = D.count, total = D.total;
@@ -32,9 +33,16 @@
       !!s.fastlane && !!s.device && Array.isArray(s.races) && s.races.every(function (race) { return race && Array.isArray(race.order) && race.order.length; });
   }
 
-  // Puts what the charts read at r.cup and r.stats, checked.
+  // The endpoint accepts any short token. Count only the answers we can
+  // plot, so a new or unknown value can't skew a tile or a breakdown.
+  function keepKnown(answers, key, options) {
+    if (!options.some(function (o) { return o[0] === answers[key]; })) delete answers[key];
+  }
+
   function prepare(records) {
     records.forEach(function (r) {
+      keepKnown(r.answers, 'bots', BOTS);
+      keepKnown(r.answers, 'controls', CTRL);
       var data = r.data || {}, cup = data.cup || {};
       r.cup = cup.id != null ? { id: String(cup.id), name: cup.name != null ? String(cup.name) : '' } : { id: 'none', name: 'No cup' };
       r.stats = usable(data.stats) ? data.stats : null;
