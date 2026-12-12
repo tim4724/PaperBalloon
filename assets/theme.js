@@ -41,10 +41,11 @@
   addEventListener('resize', syncHalf);
   addEventListener('load', syncHalf);
 
+  var systemDark = matchMedia('(prefers-color-scheme: dark)');
   function isDark() {
     return root.getAttribute('data-theme')
       ? root.getAttribute('data-theme') === 'dark'
-      : matchMedia('(prefers-color-scheme: dark)').matches;
+      : systemDark.matches;
   }
 
   // The toggle is labelled "Dark mode"; aria-pressed carries the on/off state.
@@ -55,6 +56,8 @@
     }
   }
   document.addEventListener('DOMContentLoaded', syncPressed);
+  if (systemDark.addEventListener) systemDark.addEventListener('change', syncPressed);
+  else systemDark.addListener(syncPressed);
 
   // With a mouse, the new scheme spreads from the button as a view transition
   // (site.css). Not on touch screens: there the browser's own bars recolour
