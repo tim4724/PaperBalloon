@@ -13,6 +13,7 @@
 
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
+    if (button.disabled) return;
     // As the server will see them (it trims both).
     var message = form.elements.message.value.trim();
     var email = form.elements.email.value.trim();
@@ -22,17 +23,16 @@
     var body = new URLSearchParams();
     body.append('message', form.elements.message.value);
     body.append('email', form.elements.email.value);
-    button.disabled = true;
     // Handing the mail over takes a second or two on the host.
-    say('sending', true);
+    say('sending');
     // A request that never answers would leave the button disabled for good.
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     if (ctrl) setTimeout(function () { ctrl.abort(); }, 30000);
     fetch(form.action, { method: 'POST', body: body, signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) {
         if (res.ok) sent(message, email);
-        else finish(res.status === 429 ? 'busy' : 'failed');
-      }, function () { finish('failed'); });
+        else say(res.status === 429 ? 'busy' : 'failed');
+      }, function () { say('failed'); });
   });
 
   // Back to the form, with the address kept: it is the same person, and a
@@ -58,20 +58,20 @@
       reply.textContent = done.getAttribute('data-none');
     }
     form.elements.message.value = '';
-    finish(null);
+    say(null);
     form.hidden = true;
     done.hidden = false;
     // Takes screen readers and the keyboard along to the confirmation.
     done.focus();
   }
 
-  function say(key, pending) {
+  function say(key) {
+    var pending = key === 'sending';
+    // Keep the draft in sync with what was submitted until the reply arrives.
+    form.elements.message.readOnly = pending;
+    form.elements.email.readOnly = pending;
+    button.disabled = pending;
     status.textContent = key ? form.getAttribute('data-' + key) : '';
     status.classList.toggle('contact__status--pending', pending);
-  }
-
-  function finish(key) {
-    say(key, false);
-    button.disabled = false;
   }
 })();

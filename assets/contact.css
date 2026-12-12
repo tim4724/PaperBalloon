@@ -62,7 +62,7 @@
 .contact__balloon { grid-row: span 2; width: 44px; fill: url(#g-sun); }
 .contact__balloon svg { display: block; width: 100%; height: auto; overflow: visible; }
 .contact__card h2 { font-size: 24px; line-height: 1.2; }
-.contact__reply { color: var(--on-surface-variant); }
+.contact__reply { color: var(--on-surface-variant); overflow-wrap: anywhere; }
 .contact__reply strong { color: var(--on-surface); font-weight: 600; }
 /* The visitor's text as typed, line breaks kept; a long one scrolls. */
 .contact__copy {
