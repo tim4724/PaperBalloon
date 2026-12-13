@@ -1,8 +1,8 @@
 // Tiny Track Party's view on the feedback desk (feedback-desk.js, whose header
 // says what a view is): the cup and TV filters, fun per cup, and the panels
 // on bots, race winners, players per race, steering, the direct link and
-// delay. Its markup is
-// the data-game="tinytrack" parts of admin/feedback/index.html.
+// delay (the relay's also by its server's region). Its markup is the
+// data-game="tinytrack" parts of admin/feedback/index.html.
 //
 // It reads the game's own block of a record, `data`: { cup: { id, name },
 // stats: { steering, link, fastlane, races, device } }, as the
@@ -99,6 +99,18 @@
   var FL_OPEN = ['open', 'Worked, path not reported', 'var(--s1)'];
   var STEER = [['tilt', 'Tilt', 'var(--s1)'], ['buttons', 'Buttons', 'var(--s2)']];
 
+  // The relay's region is a Fly.io code, named as the controller's "What's
+  // sent" names it; a code missing here shows as it is. The region is optional
+  // in the payload: builds before it was sent, and relays that name none. What
+  // isn't shaped like a code counts as none too.
+  var REGION_NAME = {
+    ams: 'Netherlands', arn: 'Sweden', cdg: 'France', fra: 'Germany', lhr: 'United Kingdom',
+    iad: 'US East', ewr: 'US Northeast', ord: 'US Midwest', dfw: 'US South', sjc: 'US West', lax: 'US Southwest',
+    yyz: 'Canada', gru: 'Brazil', jnb: 'South Africa', nrt: 'Japan', sin: 'Singapore', syd: 'Australia'
+  };
+  function regionOf(r) { var code = r.stats.link.region; return typeof code === 'string' && /^[a-z]{3}$/.test(code) ? code : null; }
+  function regionLabel(code) { return REGION_NAME[code] ? REGION_NAME[code] + ' (' + code + ')' : code; }
+
   function flKey(r) { var f = r.stats.fastlane; return f.result === 'open' ? f.path || 'open' : f.result; }
 
   // ======================================================================
@@ -166,14 +178,24 @@
   var BANDS = [['Under 50 ms: feels instant', 'var(--good)'], ['50 to 100 ms: noticeable', 'var(--warn)', 'on-warn'], ['Over 100 ms: laggy', 'var(--bad)']];
   // Buckets 0-3 end at 50 ms, 4-5 at 100 ms: the latency chip's two thresholds.
   function bands(h) { var b = [0, 0, 0]; h.forEach(function (v, i) { b[i < 4 ? 0 : i < 6 ? 1 : 2] += v; }); return b; }
+  function bandSegs(b) { return BANDS.map(function (band, i) { return { label: band[0], n: b[i], color: band[1], ink: band[2] }; }); }
 
   function renderDelay(list) {
     var d = sumHist(list, 'direct'), r = sumHist(list, 'relay');
     var paths = [['Direct link', bands(d)], ['Relay', bands(r)]];
     fill($('delay-bands'), paths.map(function (p) {
-      return stackRow(p[0], BANDS.map(function (b, i) { return { label: b[0], n: p[1][i], color: b[1], ink: b[2] }; }), 'while it carried steering');
+      return stackRow(p[0], bandSegs(p[1]), 'while it carried steering');
     }));
     fill($('delay-legend'), legend(BANDS));
+
+    // The relay's delay per region, the busiest first and the phones that
+    // named none last.
+    var byRegion = D.map();
+    list.forEach(function (x) { var code = regionOf(x) || ''; (byRegion[code] || (byRegion[code] = [])).push(x); });
+    fill($('delay-region'), Object.keys(byRegion).sort(function (a, b) { return !a - !b || byRegion[b].length - byRegion[a].length; }).map(function (code) {
+      var sub = byRegion[code];
+      return stackRow(code ? regionLabel(code) : 'Not reported', bandSegs(bands(sumHist(sub, 'relay'))), sub.length + (sub.length === 1 ? ' phone' : ' phones'));
+    }));
     var frac = function (b, i) { return pctOf(b[i], b[0] + b[1] + b[2]); };
 
     var shares = [d, r].map(function (h) { var t = total(h) || 1; return h.map(function (v) { return v / t; }); });
@@ -338,7 +360,7 @@
     var s = r.stats;
     return [CUP_BY_ID[r.cup.id].name, r.fun ? 'fun ' + r.fun + '/5' : null,
       r.answers.controls ? 'controls ' + r.answers.controls : null, s ? steerGroup(r) : null,
-      s ? TV_NAME[s.device.tv] || s.device.tv : null, s && s.fastlane.result !== 'open' ? 'relay only' : null, r.build, r.day].filter(Boolean);
+      s ? TV_NAME[s.device.tv] || s.device.tv : null, s && s.fastlane.result !== 'open' ? 'relay only' : null, s && regionOf(r) ? 'relay in ' + regionLabel(regionOf(r)) : null, r.build, r.day].filter(Boolean);
   }
 
   D.views.tinytrack = { name: 'Tiny Track Party', state: state, prepare: prepare, filter: filter, render: render, chips: chips };
