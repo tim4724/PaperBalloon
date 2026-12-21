@@ -43,8 +43,8 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          # Nothing else stands between a typo and production: the apps fetch these.
-          for f in games-manifest.json .well-known/assetlinks.json .well-known/apple-app-site-association; do
+          python3 tools/check-catalog.py
+          for f in .well-known/assetlinks.json .well-known/apple-app-site-association; do
             jq empty "$f"
           done
           mkdir -p "$RUNNER_TEMP/bundle/site"
@@ -117,7 +117,8 @@ jobs:
             set net:max-retries 2
             set cmd:fail-exit yes
             set xfer:use-temp-file yes
-            mirror --reverse --no-perms --parallel=4 --exclude-glob '*.html' $RUNNER_TEMP/bundle/site $REMOTE_DIR
+            mirror --reverse --no-perms --parallel=4 --exclude-glob '*.html' --exclude-glob games-manifest.json $RUNNER_TEMP/bundle/site $REMOTE_DIR
+            put $RUNNER_TEMP/bundle/site/games-manifest.json -o $REMOTE_DIR/games-manifest.json
             put $RUNNER_TEMP/bundle/paperballoon-cleanup.php -o paperballoon-cleanup.php
             mirror --reverse --no-perms --parallel=4 --include-glob '*.html' $RUNNER_TEMP/bundle/site $REMOTE_DIR
             sleep 60

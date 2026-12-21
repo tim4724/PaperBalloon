@@ -11,9 +11,13 @@ share. The phone app is
 Plain HTML, CSS and JavaScript on Apache with PHP 8.6 (Hetzner Webhosting).
 The PHP endpoints use `mbstring` and `posix`. The site needs no build step.
 
-- The controller apps fetch `games-manifest.json` on every launch. To change a
-  game's art or trailer, follow the controller repo's
-  [Where things live](https://github.com/tim4724/PaperBalloon-Controller#where-things-live).
+- The controller apps fetch `games-manifest.json` on every launch. Give changed
+  images new filenames and use the 1280px cover in the manifest. Update both
+  homepages, including their responsive images and link previews. Keep the
+  previous manifest's cover and icon available for apps with a cached catalog.
+  Check that a new trailer URL serves the new video before publishing it.
+  Run `python3 tools/check-catalog.py` and update the
+  [controller's offline catalog](https://github.com/tim4724/PaperBalloon-Controller#where-things-live).
 - A TV app gets a button on its home page card only once anyone can open its
   store listing: production or an open test, never a closed one. The buttons
   link the same pages as the manifest's `tvStores`.
