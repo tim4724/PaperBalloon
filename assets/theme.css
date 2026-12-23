@@ -44,7 +44,7 @@
      (moon, stars, the toggle's sun). */
   --cloud-display: block;
   --star-display: none;
-  --bg: #FBFAF4;
+  --bg: #FAFCFC;
   --on-surface: #10263B;
   --on-surface-variant: #40566A;
   --outline: #40566A;
@@ -74,25 +74,25 @@
     color-scheme: dark;
     --cloud-display: none;
     --star-display: block;
-    --bg: #0D1722;
+    --bg: #090F18;
     --on-surface: #FFFAF0;
     --on-surface-variant: #CBD5DE;
     --outline: #CBD5DE;
     --outline-variant: #26384A;
-    --card: #152331;
+    --card: #121E2B;
     --ghost-bg: #1D3042;
     --ghost-line: #55748D;
     --surface-high: #26384A;
     --sky-high: #08111C;
     --sky-art: linear-gradient(#08111C, #102A40 57%, #1C4458 80%);
     --hill-1: #173346;
-    --hill-2: #112534;
-    --foot-1: #132130;
-    --foot-2: #101C29;
-    --last: #0A121B;
+    --hill-2: #0E1E2C;
+    --foot-1: #0F1A27;
+    --foot-2: #0C1520;
+    --last: #060B12;
     --cloud: #5F8199;
     --cloud-opacity: 0.5;
-    --surface-low: #152331;
+    --surface-low: #121E2B;
     --surface-highest: #2E4459;
   }
 }
@@ -100,25 +100,25 @@
   color-scheme: dark;
   --cloud-display: none;
   --star-display: block;
-  --bg: #0D1722;
+  --bg: #090F18;
   --on-surface: #FFFAF0;
   --on-surface-variant: #CBD5DE;
   --outline: #CBD5DE;
   --outline-variant: #26384A;
-  --card: #152331;
+  --card: #121E2B;
   --ghost-bg: #1D3042;
   --ghost-line: #55748D;
   --surface-high: #26384A;
   --sky-high: #08111C;
   --sky-art: linear-gradient(#08111C, #102A40 57%, #1C4458 80%);
   --hill-1: #173346;
-  --hill-2: #112534;
-  --foot-1: #132130;
-  --foot-2: #101C29;
-  --last: #0A121B;
+  --hill-2: #0E1E2C;
+  --foot-1: #0F1A27;
+  --foot-2: #0C1520;
+  --last: #060B12;
   --cloud: #5F8199;
   --cloud-opacity: 0.5;
-  --surface-low: #152331;
+  --surface-low: #121E2B;
   --surface-highest: #2E4459;
 }
 
