@@ -1,5 +1,6 @@
 // Home page, the slideshow on the hero's TV: moves on by itself until the
-// visitor pauses it, picks a game or swipes. Starts paused under reduced motion.
+// visitor pauses it, picks a game or swipes, and waits while the keyboard is on
+// a picture or a game's button. Starts paused under reduced motion.
 (function () {
   var track = document.querySelector('.slides');
   var picker = document.querySelector('.picker');
@@ -25,7 +26,7 @@
   function play(on) {
     clearInterval(timer);
     timer = on ? setInterval(function () {
-      if (!document.hidden && !document.querySelector('.trailer[open]')) go((current + 1) % slides.length);
+      if (!document.hidden && !document.querySelector('.trailer[open], .slides:focus-visible, [data-slide]:focus-visible')) go((current + 1) % slides.length);
     }, 6000) : null;
     picker.classList.toggle('is-paused', !on);
     pause.setAttribute('aria-label', pause.getAttribute(on ? 'data-pause' : 'data-play'));
