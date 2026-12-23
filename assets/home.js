@@ -20,7 +20,8 @@
   var target = null;
 
   function go(i) {
-    target = i;
+    // Already there: no scroll event would come to drop it.
+    target = Math.round(track.scrollLeft / track.clientWidth) === i ? null : i;
     track.scrollTo({ left: i * track.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
   }
   function play(on) {
