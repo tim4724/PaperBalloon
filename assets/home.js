@@ -14,14 +14,18 @@
   var touching = false;
   var timer;
   var renaming;
+  // The slide a move is on its way to; those it passes don't count. Dropped
+  // once anything else moves the row.
+  var target = null;
 
   function go(i) {
+    target = i;
     track.scrollTo({ left: i * track.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
   }
   function play(on) {
     clearInterval(timer);
     timer = on ? setInterval(function () {
-      if (!document.hidden) go((current + 1) % slides.length);
+      if (!document.hidden && !document.querySelector('.trailer[open]')) go((current + 1) % slides.length);
     }, 6000) : null;
     picker.classList.toggle('is-paused', !on);
     pause.setAttribute('aria-label', pause.getAttribute(on ? 'data-pause' : 'data-play'));
@@ -31,6 +35,8 @@
   track.addEventListener('scroll', function () {
     if (touching) play(false);
     var i = Math.round(track.scrollLeft / track.clientWidth);
+    if (target !== null && i !== target) return;
+    target = null;
     if (i === current || !slides[i]) return;
     current = i;
     phones.setAttribute('data-slide', i);
@@ -49,6 +55,9 @@
     tab.addEventListener('click', function () { play(false); go(i); });
   });
   pause.addEventListener('click', function () { play(!timer); });
+  ['touchstart', 'wheel', 'keydown'].forEach(function (type) {
+    track.addEventListener(type, function () { target = null; }, { passive: true });
+  });
   // Only what moves the row sideways stops it: a swipe or a wheel down the page
   // often starts on the TV too.
   track.addEventListener('touchstart', function () { touching = true; }, { passive: true });
@@ -63,6 +72,7 @@
   });
   // A resize in the middle of a move would leave the TV between two games.
   addEventListener('resize', function () {
+    target = null;
     track.scrollTo({ left: current * track.clientWidth, behavior: 'instant' });
   });
 
