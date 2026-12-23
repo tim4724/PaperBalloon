@@ -5,8 +5,9 @@
    with a crescent moon and cut-out stars.
    Role rules:
    - --coral: the fill of a page's one primary button, with --ink on it.
-   - --coral/--gold/--green: the players' phones and balloons, and what matches
-     them; never for text. Each has a -deep tone for a balloon's far folds.
+   - --coral/--gold/--green/--blue: the players' phones and balloons, and what
+     matches them; never for text. The -deep tones are a balloon's far folds;
+     blue has none, as no balloon flies in it.
    - --sky-high: the top of --sky-art, for the browser bar and overscroll.
    - --hill-1/-2 step down to --bg, the front hill; --foot-1/-2 step down to
      --last, the ground the footer stands on.
@@ -37,6 +38,7 @@
   --gold-deep: #E2961A;
   --green: #4CC790;
   --green-deep: #239463;
+  --blue: #58B4F0;
 
   /* What only the day shows (sun, the toggle's moon) and only the night
      (moon, stars, the toggle's sun). */
@@ -49,7 +51,7 @@
   --outline-variant: #DAE3E3;
   --card: #FFFFFF;
   --ghost-bg: #FFFFFF;
-  --ghost-line: #C3D2D8;
+  --ghost-line: #7F94A1;
   --surface-high: #E2EDEF;
   --sky-high: #69BDEB;
   --sky-art: linear-gradient(#69BDEB, #A5DAF3 50%, #E6F4F3 82%);
@@ -79,7 +81,7 @@
     --outline-variant: #26384A;
     --card: #152331;
     --ghost-bg: #1D3042;
-    --ghost-line: #3D5870;
+    --ghost-line: #55748D;
     --surface-high: #26384A;
     --sky-high: #08111C;
     --sky-art: linear-gradient(#08111C, #102A40 57%, #1C4458 80%);
@@ -105,7 +107,7 @@
   --outline-variant: #26384A;
   --card: #152331;
   --ghost-bg: #1D3042;
-  --ghost-line: #3D5870;
+  --ghost-line: #55748D;
   --surface-high: #26384A;
   --sky-high: #08111C;
   --sky-art: linear-gradient(#08111C, #102A40 57%, #1C4458 80%);

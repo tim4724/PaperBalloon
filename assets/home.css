@@ -62,7 +62,7 @@ html:lang(de) .hero h1 { font-size: min(3.85vw, 50px); }
 .phone:nth-child(1) { --p: var(--coral); rotate: -6deg; }
 .phone:nth-child(2) { --p: var(--gold); rotate: 4deg; translate: 0 10px; }
 .phone:nth-child(3) { --p: var(--green); rotate: -3deg; translate: 0 8px; }
-.phone:nth-child(4) { --p: #58B4F0; rotate: 6deg; }
+.phone:nth-child(4) { --p: var(--blue); rotate: 6deg; }
 /* HexStacker hands out its colours in another order. */
 .phones[data-slide="1"] .phone:nth-child(2) { --p: #FF9B45; }
 .phones[data-slide="1"] .phone:nth-child(3) { --p: #FFDB5C; }
@@ -125,11 +125,6 @@ html:lang(de) .hero h1 { font-size: min(3.85vw, 50px); }
 .game:nth-child(even) { grid-template-columns: 46% minmax(0, 1fr); }
 .game:nth-child(even) :is(.game__art, .game__play) { grid-column: 1; }
 .game:nth-child(even) :is(.game__body, .game__acts) { grid-column: 2; }
-/* No room for one row: the first button spans the other two. */
-@media (max-width: 1100px) {
-  .game__acts { display: grid; grid-template-columns: auto auto; justify-content: start; }
-  .game__act:first-child { grid-column: 1 / -1; }
-}
 .game__top { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .game__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .game h3 { font-size: clamp(28px, 2.9vw, 36px); line-height: 1.05; }
@@ -277,23 +272,35 @@ html:has(.trailer[open]) { overflow: hidden; }
   .balloon--gold { left: 77%; top: 12px; width: 7%; }
   .balloon--sea { left: 71%; top: 2px; width: 4.5%; }
 }
-@media (max-width: 800px) {
-  .game, .game:nth-child(even) { grid-template: none / minmax(0, 1fr); border-radius: 24px; padding-bottom: 24px; }
+/* Cards stack: two to a row on a tablet, where beside its text a picture would
+   lose a third of the split screen, one below that. */
+@media (max-width: 1100px) {
+  .game, .game:nth-child(even) { grid-template: auto 1fr auto / minmax(0, 1fr); border-radius: 24px; padding-bottom: 24px; }
   .game > *, .game:nth-child(even) > :is(.game__art, .game__body, .game__acts) { grid-area: auto; }
   .game > :is(.game__art, .game__play), .game:nth-child(even) > :is(.game__art, .game__play) { grid-area: 1 / 1; }
   .game__body { padding-top: 18px; }
-  .game__acts { padding-top: 18px; }
+  /* No room for one row: the first button spans the other two. */
+  .game__acts { display: grid; grid-template-columns: auto auto; padding-top: 18px; }
+  .game__act:first-child { grid-column: 1 / -1; }
   .game__top { flex-direction: row; justify-content: space-between; }
   .game__players { order: 0; }
   .game h3 { font-size: 26px; }
   .game p { margin-top: 4px; }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The odd one out takes the whole row, beside its picture again. */
+  .game:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template: auto / minmax(0, 1fr) 46%; align-items: center; padding-bottom: 0; }
+  .game:last-child:nth-child(odd) > .game__body { grid-area: 1 / 1; padding-top: 0; }
+  .game:last-child:nth-child(odd) > .game__art { grid-area: 1 / 2; }
+}
+@media (max-width: 800px) {
   h2 { text-align: center; }
   .how { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .how__art { width: min(300px, 100%); margin: 0 auto; }
   .steps { width: fit-content; margin-inline: auto; }
 }
 @media (max-width: 560px) {
-  .game__acts { justify-content: stretch; }
   .hero__lead { font-size: 18px; margin-top: 12px; }
   .hero__grid { padding: 12px 0 40px; }
   .stage { padding-top: 78px; }
@@ -312,4 +319,5 @@ html:has(.trailer[open]) { overflow: hidden; }
 }
 @media (max-width: 350px) {
   .picker button { padding: 0 9px; font-size: 14px; }
+  .game__act { padding: 0 10px; }
 }

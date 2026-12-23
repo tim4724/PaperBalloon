@@ -154,9 +154,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 .moon {
   display: var(--star-display);
   position: absolute;
-  aspect-ratio: 1; border-radius: 50%;
-  background: #FFE8A0;
-  mask: radial-gradient(circle at 70% 29%, transparent 46%, black 47%);
+  fill: #FFE8A0;
 }
 @keyframes bob { from { transform: translateY(8px); } to { transform: translateY(-10px); } }
 @keyframes slide { from { transform: translateX(-24px); } to { transform: translateX(24px); } }
@@ -189,6 +187,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 .band .balloon--sun { right: 56px; top: 84px; width: 96px; }
 .band .balloon--sea { right: 216px; top: 128px; width: 48px; }
 .band .moon { right: 330px; top: 84px; width: 76px; }
+/* The 404 page's: adrift on its own, tilted by the wind. */
+.band .balloon--lost { right: 96px; top: 96px; width: 120px; rotate: 14deg; }
 .band .cloud--1 { right: 440px; top: 96px; width: 120px; z-index: -1; }
 /* Too narrow for them beside the title: they move between it and the header. */
 @media (max-width: 960px) {
@@ -196,6 +196,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
   .band .balloon--sun { right: 40px; top: 76px; width: 60px; }
   .band .balloon--sea { right: 136px; top: 84px; width: 34px; }
   .band .moon { right: 212px; top: 84px; width: 48px; }
+  .band .balloon--lost { right: 56px; top: 76px; width: 54px; }
   .band .cloud--1 { right: auto; left: 24px; top: 84px; width: 90px; }
 }
 
