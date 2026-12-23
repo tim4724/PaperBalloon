@@ -39,14 +39,14 @@ html:lang(de) .hero h1 { font-size: min(3.85vw, 50px); }
 .hero__lead { font-size: 21px; margin: 18px 0 30px; }
 .hero__cta { min-height: 56px; padding: 0 32px; font-size: 18px; }
 
-/* The TV is a slideshow of the games: a row to swipe through, which home.js
-   also moves along. The phones standing in front of it take the names and
-   colours of the players on screen. */
 /* The sun and moon hang above the headline; on narrow windows, where the stage
    is their frame, above the TV. */
 .stage { padding-top: 84px; }
-.disc { position: absolute; left: 3%; top: 30px; width: min(14vh, 9vw, 130px); aspect-ratio: 1; border-radius: 50%; background: #FFE08A; display: var(--cloud-display); }
+.disc { position: absolute; left: 3%; top: 30px; width: min(14vh, 9vw, 130px); aspect-ratio: 1; border-radius: 50%; background: #FFE08A; display: var(--day-display); }
 .moon { left: 3%; top: 44px; width: min(11vh, 7vw, 100px); }
+/* The TV is a slideshow of the games: a row to swipe through, which home.js
+   also moves along. The phones standing in front of it take the names and
+   colours of the players on screen. */
 .tv { position: relative; padding: 10px; border-radius: 20px; background: #0B1826; box-shadow: 0 0 0 1px var(--edge); }
 .slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: 11px; }
 .slides:focus-visible { outline-color: #FFFFFF; }

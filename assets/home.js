@@ -112,8 +112,8 @@
   });
 })();
 
-// Holds the scan drawing (home.css, Motion) on its first frame,
-// then plays it once it is well into view.
+// Holds the scan drawing (home.css) on its first frame, then plays it once it
+// is well into view.
 (function () {
   var art = document.querySelector('.how__art');
   if (!art) return;

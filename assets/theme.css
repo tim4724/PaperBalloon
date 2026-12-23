@@ -40,10 +40,9 @@
   --green-deep: #239463;
   --blue: #58B4F0;
 
-  /* What only the day shows (sun, the toggle's moon) and only the night
-     (moon, stars, the toggle's sun). */
-  --cloud-display: block;
-  --star-display: none;
+  /* For what only the day or only the night shows. */
+  --day-display: block;
+  --night-display: none;
   --bg: #FAFCFC;
   --on-surface: #10263B;
   --on-surface-variant: #40566A;
@@ -72,8 +71,8 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --cloud-display: none;
-    --star-display: block;
+    --day-display: none;
+    --night-display: block;
     --bg: #090F18;
     --on-surface: #FFFAF0;
     --on-surface-variant: #CBD5DE;
@@ -98,8 +97,8 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --cloud-display: none;
-  --star-display: block;
+  --day-display: none;
+  --night-display: block;
   --bg: #090F18;
   --on-surface: #FFFAF0;
   --on-surface-variant: #CBD5DE;

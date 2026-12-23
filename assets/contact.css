@@ -42,8 +42,8 @@
 .contact__status--pending { font-weight: 400; color: var(--on-surface-variant); }
 
 /* The confirmation that replaces the form once the message is handed over:
-   one card with the coral balloon,
-   what was sent and where the reply goes, and the way back to the form. */
+   one card with the coral balloon, what was sent and where the reply goes, and
+   the way back to the form. */
 .contact__done { display: grid; gap: 20px; justify-items: start; }
 /* The form and the confirmation set their own display, which beats hidden. */
 .contact [hidden] { display: none; }
@@ -88,9 +88,10 @@
   .contact__balloon { width: 36px; }
 }
 
-/* Motion: the card settles in and its balloon lifts into place, then floats like the band's. Opacity and transforms of
-   HTML boxes only; the lift moves `translate` and the float (site.css's bob)
-   `transform`, so they add up. Both restart whenever the card is shown. */
+/* Motion: the card settles in and its balloon lifts into place, then floats
+   like the band's. Opacity and transforms of HTML boxes only; the lift moves
+   `translate` and the float (site.css's bob) `transform`, so they add up. Both
+   restart whenever the card is shown. */
 .contact__card { animation: sent-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 .contact__balloon { animation: sent-lift 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards, bob 6s ease-in-out infinite alternate; }
 @keyframes sent-in { from { opacity: 0; translate: 0 12px; } }
