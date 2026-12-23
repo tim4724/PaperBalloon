@@ -1,17 +1,17 @@
 /* Contact page (/contact, /de/contact), a band page (site.css): one form,
    a message and an optional address, posted to the mailer by contact.js.
-   The send button is the page's one sunset button. */
+   The send button is the page's one coral button. */
 
 /* In the title's column, as wide as the home page's headline: the wrap
    itself stays full width. */
 .contact > * { max-width: 820px; }
-/* The form is a glass card on the sky, as the confirmation that replaces it. */
+/* The form is a card, as the confirmation that replaces it. */
 .contact form {
   display: grid;
   gap: 20px;
   padding: 24px 28px;
-  background: var(--glass);
-  border: 1px solid transparent;
+  background: var(--card);
+  border: 1px solid var(--outline-variant);
   border-radius: 20px;
 }
 .field { display: grid; gap: 6px; }
@@ -21,7 +21,7 @@
 .field textarea {
   width: 100%;
   padding: 12px 16px;
-  background: var(--ghost-bg);
+  background: var(--bg);
   color: var(--on-surface);
   border: 1.5px solid var(--ghost-line);
   border-radius: 16px;
@@ -42,7 +42,7 @@
 .contact__status--pending { font-weight: 400; color: var(--on-surface-variant); }
 
 /* The confirmation that replaces the form once the message is handed over:
-   one glass card (as the home page's game cards) with the sunset balloon,
+   one card with the coral balloon,
    what was sent and where the reply goes, and the way back to the form. */
 .contact__done { display: grid; gap: 20px; justify-items: start; }
 /* The form and the confirmation set their own display, which beats hidden. */
@@ -55,11 +55,11 @@
   column-gap: 20px;
   width: 100%;
   padding: 24px 28px;
-  background: var(--glass);
-  border: 1px solid transparent;
+  background: var(--card);
+  border: 1px solid var(--outline-variant);
   border-radius: 20px;
 }
-.contact__balloon { grid-row: span 2; width: 44px; fill: url(#g-sun); }
+.contact__balloon { grid-row: span 2; width: 44px; --paper: var(--coral); --fold: var(--coral-deep); }
 .contact__balloon svg { display: block; width: 100%; height: auto; overflow: visible; }
 .contact__card h2 { font-size: 24px; line-height: 1.2; }
 .contact__reply { color: var(--on-surface-variant); overflow-wrap: anywhere; }
@@ -69,7 +69,7 @@
   grid-column: 1 / -1;
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid var(--glass-line);
+  border-top: 1px solid var(--outline-variant);
   max-height: 16rem;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -88,8 +88,7 @@
   .contact__balloon { width: 36px; }
 }
 
-/* Motion (the rules are in home.css): the card settles in and its balloon
-   lifts into place, then floats like the band's. Opacity and transforms of
+/* Motion: the card settles in and its balloon lifts into place, then floats like the band's. Opacity and transforms of
    HTML boxes only; the lift moves `translate` and the float (site.css's bob)
    `transform`, so they add up. Both restart whenever the card is shown. */
 .contact__card { animation: sent-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }

@@ -1,14 +1,10 @@
 /* Shared look of the web pages (home, contact, 404): base type,
-   header, buttons, footer and the band pages' opening. Tokens (--bg,
-   --card, …) come from theme.css, linked first; each page adds its
-   own stylesheet after this one. The legal
-   pages are also shown inside the apps and keep their own legal.css.
-   The sunset (--action-top/-bottom) fills the one primary button of a page
-   only; everything else is ink, muted ink and lines. */
+   header, buttons, sky, footer. Tokens (--bg, --card, …) come from theme.css,
+   linked first; each page adds its own stylesheet after this one. The legal
+   pages are also shown inside the apps and keep their own legal.css. */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-  background: var(--bg);
   color: var(--on-surface);
   font-family: var(--font-sans);
   line-height: 1.5;
@@ -18,10 +14,11 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-/* body's background-color is the overscroll and iOS 26 bar colour at both
-   ends. The pages set it to the sky they open on (home.css); in the lower half
-   of the scroll (theme.js) it is the paper they end on. */
-.is-lower-half body { background-color: var(--bg); }
+/* The gradient keeps the page on --bg; the colour under it shows only as the
+   overscroll and iOS 26 bar colour: the sky the page opens on, then in the
+   lower half of the scroll (theme.js) the ground it ends on. */
+body { background: linear-gradient(var(--bg), var(--bg)) var(--sky-high); }
+.is-lower-half body { background-color: var(--last); }
 a { color: inherit; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 
@@ -29,16 +26,15 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0 40px;
+  padding: 0 clamp(16px, 4vw, 40px);
 }
 
-/* ---- Header: no bar, a hairline under it ---- */
+/* ---- Header: no bar, straight on the sky ---- */
 .topbar {
   display: flex;
   align-items: center;
   gap: 28px;
   height: 76px;
-  border-bottom: 1px solid var(--outline-variant);
 }
 .brand {
   display: flex;
@@ -56,10 +52,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 .topbar__lang {
   font-size: 15px;
   font-weight: 500;
-  color: var(--on-surface-variant);
   text-decoration: none;
 }
-.topbar__lang:hover { color: var(--on-surface); }
+.topbar__lang:hover { text-decoration: underline; }
 
 /* A round icon-only button: the theme toggle, the home page's banner close. */
 .icon-btn {
@@ -77,7 +72,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 
 /* Shows the scheme it switches TO: moon in light mode, sun in dark, on
    theme.css's day and night tokens. */
-.theme-toggle { margin-right: -8px; /* glyph, not tap area, on the content edge */ }
+.theme-toggle { color: var(--on-surface); margin-right: -8px; /* glyph, not tap area, on the content edge */ }
 .theme-toggle svg { width: 19px; height: 19px; }
 .theme-toggle__sun { display: var(--star-display); }
 .theme-toggle__moon { display: var(--cloud-display); }
@@ -122,8 +117,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
   transition: scale 0.12s ease-out;
 }
 .btn:active { scale: 0.98; }
-.btn--primary { background: linear-gradient(var(--action-top), var(--action-bottom)); color: #fff; }
-.btn--primary:hover { filter: brightness(0.9); }
+.btn--primary { background: var(--coral); color: var(--ink); }
+.btn--primary:hover { background: #FF9176; }
 .btn--ghost {
   background: var(--ghost-bg);
   color: var(--on-surface);
@@ -132,114 +127,90 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 .btn--ghost:hover { border-color: var(--on-surface); }
 .btn svg { width: 16px; height: 16px; flex: none; }
 
-/* ---- Footer: plain text on the page, no panel or rule. The home page's
-   has the brand and a base row; the other pages use the one-row --slim
-   variant. ---- */
-.footer {
-  margin-top: 112px;
-  color: var(--on-surface-variant);
-  padding: 56px 0 40px;
-  font-size: 15px;
-}
-.footer__top, .footer__row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px 48px;
-}
-.footer .brand { color: var(--on-surface); margin-bottom: 12px; }
-.footer__links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-top: 4px; }
-.footer a { text-decoration: none; }
-.footer__links a:hover { color: var(--on-surface); }
-.footer__base {
-  border-top: 1px solid var(--outline-variant);
-  margin-top: 40px;
-  padding-top: 24px;
-  font-size: 14px;
-}
-.footer--slim { margin-top: 0; padding: 22px 0; }
-.footer--slim .footer__row { align-items: center; gap: 12px 32px; }
-.footer--slim .footer__links { padding-top: 0; }
-
-/* ---- Sky parts, shared by the pages that open under the dusk (home,
-   contact; 404 takes only the bare band):
-   a .sky band with no header hairline, stars at night, flat white clouds by
-   day, and the fleet's balloons. A page carries the symbols (the launcher
-   icon's balloon, a cloud, the star field) and the four gradients in a
-   .sky-defs svg, then places <use>s of them with .drift; the paths have no
-   fill, so they take the one set on the placement. Each page positions its
-   own clouds and balloons; the first cloud and the sea balloon drift at the
-   same pace everywhere. ---- */
-.sky { position: relative; isolation: isolate; overflow: hidden; }
-.sky .topbar { border-bottom: 0; }
+/* ---- Sky parts, shared by every page with a header: the sky with its stars
+   and hills behind the top of the page (.sky-art), the moon, and the balloons
+   and clouds, which a page places as .drift <use>s of the symbols it carries
+   in a .sky-defs svg. A cloud takes the placement's fill, a balloon its --paper
+   and, for the far folds, --fold. ---- */
 .sky-defs { position: absolute; width: 0; height: 0; }
-.stars { position: absolute; inset: 0; width: 100%; height: 100%; display: var(--star-display); fill: #F1EFEC; opacity: 0.75; z-index: -2; }
-.drift { position: absolute; z-index: -2; }
+.sky-art { position: absolute; inset: 0; z-index: -3; background: var(--sky-art); }
+.stars { position: absolute; inset: 0; width: 100%; display: var(--star-display); fill: #F1EFEC; height: 60%; opacity: 0.46; mask: linear-gradient(90deg, #0002 32%, black 47%); }
+.glints { display: var(--star-display); position: absolute; left: 50%; width: min(100%, 1280px); translate: -50%; }
+@media (max-width: 960px) { .glints { top: 48px; height: 45px; } }
+/* The clouds stay out at night, dimmed. */
+.cloud { display: block; fill: var(--cloud); opacity: var(--cloud-opacity); }
+.drift { position: absolute; }
 .drift svg { display: block; width: 100%; height: auto; overflow: visible; }
-.cloud { display: var(--cloud-display); fill: #FFFFFF; }
 .cloud--1 { animation: slide 30s linear infinite alternate; }
-.cloud--2 { animation: slide 24s linear -8s infinite alternate-reverse; }
-.balloon { z-index: -1; animation: bob 7s ease-in-out infinite alternate; }
+.balloon { animation: bob 7s ease-in-out infinite alternate; }
+.balloon--sun { --paper: var(--coral); --fold: var(--coral-deep); }
+.balloon--gold { --paper: var(--gold); --fold: var(--gold-deep); }
+.balloon--sea { --paper: var(--green); --fold: var(--green-deep); }
 .balloon--sea { animation-duration: 6s; animation-delay: -2s; }
-.g-sun-top { stop-color: var(--sun-top); }
-.g-sun-bottom { stop-color: var(--sun-bottom); }
-.g-sea-top { stop-color: var(--sea-top); }
-.g-sea-bottom { stop-color: var(--sea-bottom); }
-.g-gold-top { stop-color: var(--gold-top); }
-.g-gold-bottom { stop-color: var(--gold-bottom); }
-.g-dusk-top { stop-color: var(--dusk-top); }
-.g-dusk-bottom { stop-color: var(--dusk-bottom); }
+.hills { position: absolute; left: 0; bottom: -1px; width: 100%; height: 300px; }
+.hills path { fill: var(--hill-1); }
+.hills path:nth-child(2) { fill: var(--hill-2); }
+.hills path:nth-child(3) { fill: var(--bg); }
+.moon {
+  display: var(--star-display);
+  position: absolute;
+  aspect-ratio: 1; border-radius: 50%;
+  background: #FFE8A0;
+  mask: radial-gradient(circle at 70% 29%, transparent 46%, black 47%);
+}
 @keyframes bob { from { transform: translateY(8px); } to { transform: translateY(-10px); } }
 @keyframes slide { from { transform: translateX(-24px); } to { transform: translateX(24px); } }
 
+/* ---- Footer: the hills again, the last one darker ---- */
+.ground { position: relative; margin-top: 40px; padding-top: 230px; }
+.ground .hills { height: 220px; bottom: auto; top: 11px; }
+.ground .hills path { fill: var(--foot-1); }
+.ground .hills path:nth-child(2) { fill: var(--foot-2); }
+.ground .hills path:nth-child(3) { fill: var(--last); }
+.ground .balloon { left: 72%; top: 0; width: 70px; }
+.ground__in { position: relative; background: var(--last); padding: 12px 0 36px; font-size: 15px; }
+.ground .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; }
+.ground .brand { margin: 0; }
+.footer__links { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-left: auto; }
+.footer__links a { text-decoration: none; }
+.footer__links a:hover { text-decoration: underline; }
+.ground__marks { flex-basis: 100%; font-size: 13px; line-height: 1.5; color: var(--on-surface-variant); }
 
-/* ---- Band pages (contact): a short page under a dusk sky, lilac to
-   peach behind the title and the top of the content, fading into the
-   paper by the bottom of the first screen, with two balloons and a cloud: the
-   home page's opening in a lighter dose. The sky is the page's, not the
-   band's: squeezed into the band alone, it read as a stripe. The flex column
-   lets main take the slack, so the footer sits on the viewport's bottom
-   edge. ---- */
-.bandpage {
-  display: flex;
-  flex-direction: column;
-  /* The page's top is sky, so the browser bar is too (see home.css). */
-  background:
-    linear-gradient(var(--sky-high), var(--sky-mid) 18%, var(--sky) 42%, var(--bg) 82%) top / 100% max(100vh, 720px) no-repeat,
-    linear-gradient(var(--bg), var(--bg)) var(--sky-high);
-}
-.bandpage main { flex: 1 0 auto; padding-top: 32px; padding-bottom: 72px; }
-.band__title {
-  position: relative;
-  max-width: 640px;
-  font-size: 48px;
-  line-height: 1.05;
-  padding: 56px 0 64px;
-}
-/* Right of the title and under the header. Placed in the header's column,
-   not the full-width band, so they keep clear of the language link and the
-   title at any width. */
+/* ---- Band pages (contact, 404): a short page under the home page's sky, the
+   title in it and the content on the ground below. The flex column lets main
+   take the slack, so the footer sits on the viewport's bottom edge. ---- */
+.bandpage { display: flex; flex-direction: column; }
+.bandpage main { flex: 1 0 auto; }
+.band { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 150px; }
+.band .hills { height: 190px; }
 .band .wrap { position: relative; }
-.band .balloon--sun { right: 40px; top: 84px; width: 96px; fill: url(#g-sun); }
-.band .balloon--sea { right: 160px; top: 100px; width: 48px; fill: url(#g-sea); }
-/* Inside the band, which clips (.sky): lower, it would lose its bottom. */
-.band .cloud--1 { right: 0; top: 136px; width: 150px; }
-/* Too narrow for the balloons beside the title: they move between the
-   header and the title, clear of both. */
-@media (max-width: 800px) {
-  .band__title { padding: 96px 0 40px; }
-  .band .balloon--sun { right: 40px; top: 64px; width: 56px; }
-  .band .balloon--sea { right: 112px; top: 76px; width: 32px; }
-  .band .cloud--1 { right: auto; left: -30px; top: 100px; width: 110px; }
-}
-/* Phones: the balloons nudge in and the title shrinks. */
-@media (max-width: 560px) {
-  .band__title { font-size: 36px; }
-  .band .balloon--sun { right: 12px; }
-  .band .balloon--sea { right: 84px; }
+.band__title { max-width: 640px; font-size: 56px; line-height: 1.05; padding: 48px 0 40px; }
+/* Placed in the header's column, clear of the language link and the title. */
+.band .balloon--sun { right: 56px; top: 84px; width: 96px; }
+.band .balloon--sea { right: 216px; top: 128px; width: 48px; }
+.band .moon { right: 330px; top: 84px; width: 76px; }
+.band .cloud--1 { right: 440px; top: 96px; width: 120px; z-index: -1; }
+/* Too narrow for them beside the title: they move between it and the header. */
+@media (max-width: 960px) {
+  .band__title { padding-top: 104px; }
+  .band .balloon--sun { right: 40px; top: 76px; width: 60px; }
+  .band .balloon--sea { right: 136px; top: 84px; width: 34px; }
+  .band .moon { right: 212px; top: 84px; width: 48px; }
+  .band .cloud--1 { right: auto; left: 24px; top: 84px; width: 90px; }
 }
 
 @media (max-width: 560px) {
-  .wrap { padding: 0 16px; }
+  .hills { height: 200px; }
+  .ground { padding-top: 120px; margin-top: 24px; }
+  .ground .hills { height: 110px; }
+  .ground .wrap { flex-direction: column; gap: 12px; }
+  .footer__links { margin-left: 0; }
+  .ground__marks { flex-basis: auto; text-align: center; text-wrap: balance; }
+  .ground .balloon { width: 48px; }
+  .band { padding-bottom: 110px; }
+  .band .hills { height: 150px; }
+  .band__title { font-size: 40px; padding-bottom: 28px; }
+  .band .balloon--sun { right: 20px; }
+  .band .balloon--sea { right: 100px; }
+  .band .moon { right: 160px; }
 }

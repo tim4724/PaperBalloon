@@ -1,35 +1,17 @@
 /* ==========================================================
    Paper Balloon: design tokens
-   Warm paper and ink; the sky and its balloons carry the brand,
-   the game posters carry the colour.
+   A paper-cut landscape: sky, hills and balloons in flat colour; the sky is
+   the only gradient. By day a blue sky over cream ground, at night a navy one
+   with a crescent moon and cut-out stars.
    Role rules:
-   - --action-top/-bottom: the sunset gradient of a page's one
-     primary button, pink to red-orange, white label text at
-     4.6:1 or better end to end. Nothing else is pink.
-   - --sun/sea/gold/dusk-top/-bottom: the fleet, the four balloon
-     gradients: the balloons in the sky, the fact dots and the
-     controller buttons in the scan drawing, nowhere else; never
-     for text.
-     Dark brightens the sunset and the dusk so they lift off the
-     night. The app icon's own tile (favicon.svg) is a touch
-     lighter than --sun; the balloon is deepened so it holds on
-     the peach sky.
-   - --sky-high / --sky-mid / --sky: the sky band, fading into --bg
-     on the home and contact pages; by day lilac over peach with
-     --sky-mid the halfway colour, at night three stops with stars
-     instead of clouds. The controller app's home screen runs the
-     same stops over a shorter height.
-   - --glass / --glass-line: the home page's panels and cards and the
-     contact page's. --glass is a padding-box fill plus a border-box
-     rim gradient, so a border using it must be transparent;
-     --glass-line is their inner dividers.
-   No shadows or glows on buttons, cards or the TV; depth is a
-   hairline. (One exception, light from art, never a control: the
-   faint poster-coloured light that follows the mouse over a home
-   game card.)
-   Follows the system light/dark setting; dark is near-black by
-   design, not a grey: a hint of the night sky's violet in the
-   ground, a step more on cards.
+   - --coral: the fill of a page's one primary button, with --ink on it.
+   - --coral/--gold/--green: the players' phones and balloons, and what matches
+     them; never for text. Each has a -deep tone for a balloon's far folds.
+   - --sky-high: the top of --sky-art, for the browser bar and overscroll.
+   - --hill-1/-2 step down to --bg, the front hill; --foot-1/-2 step down to
+     --last, the ground the footer stands on.
+   No shadows or glows; depth is a hairline or the next layer of paper.
+   Follows the system light/dark setting.
    ========================================================== */
 
 /* Self-hosted (CSP font-src 'self'), latin subset, variable weight. */
@@ -47,112 +29,95 @@
   color-scheme: light;
   --font-sans: "Outfit", -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Brand constants (scheme-independent) */
-  --action-top: #E0185F;
-  --action-bottom: #D83A1A;
+  /* The same day and night. */
+  --ink: #10263B;
+  --coral: #FF7A59;
+  --coral-deep: #D94C2E;
+  --gold: #FFC247;
+  --gold-deep: #E2961A;
+  --green: #4CC790;
+  --green-deep: #239463;
 
-  /* ---- Light scheme (default): warm paper under a dusk sky ---- */
-  --sun-top: #F2216A;
-  --sun-bottom: #FA6A2C;
-  --sea-top: #0F8F9E;
-  --sea-bottom: #3CC29A;
-  --gold-top: #F07A00;
-  --gold-bottom: #FFC23D;
-  --dusk-top: #6A4CF0;
-  --dusk-bottom: #C062E8;
-  --bg: #FFF8F3;
-  --surface-low: #F8ECE6;
-  --surface-high: #F0DED4;
-  --surface-highest: #E8D2C6;
-  --on-surface: #2A2030;
-  --on-surface-variant: #5E4F66;
-  --outline: #7A6E82;
-  --outline-variant: #EEDDD3;
-  --sky-high: #E6DAF2;
-  --sky: #FFE0CC;
-  --sky-mid: color-mix(in srgb, var(--sky-high), var(--sky));
-  /* What only the day shows (clouds, the toggle's moon) and only the night
-     (stars, the toggle's sun). */
+  /* What only the day shows (sun, the toggle's moon) and only the night
+     (moon, stars, the toggle's sun). */
   --cloud-display: block;
   --star-display: none;
-  /* Cards, outlined (ghost) controls, status tags, home TV */
+  --bg: #FBFAF4;
+  --on-surface: #10263B;
+  --on-surface-variant: #40566A;
+  --outline: #40566A;
+  --outline-variant: #DAE3E3;
   --card: #FFFFFF;
-  --glass: linear-gradient(#FFFFFF, color-mix(in srgb, #FFFFFF 55%, var(--bg))) padding-box,
-    linear-gradient(#FFFFFF, #EEDDD3 30%, #D9C3B7) border-box;
-  --glass-line: var(--outline-variant);
   --ghost-bg: #FFFFFF;
-  --ghost-line: #DCC7BE;
-  --tag-beta-bg: #FCE3CC;
-  --tag-beta-ink: #7A3E00;
-  --tv-body: #1C1620;
-  --tv-edge: rgba(255, 255, 255, 0.06);
+  --ghost-line: #C3D2D8;
+  --surface-high: #E2EDEF;
+  --sky-high: #69BDEB;
+  --sky-art: linear-gradient(#69BDEB, #A5DAF3 50%, #E6F4F3 82%);
+  --hill-1: #BFE2E8;
+  --hill-2: #DCEFEC;
+  --foot-1: #EDF5F1;
+  --foot-2: #DDEFEE;
+  --last: #CBE6EA;
+  --cloud: #FFFFFF;
+  --cloud-opacity: 1;
+  --surface-low: #EFF6F4;
+  --surface-highest: #CBE6EA;
 }
 
 /* Dark values appear twice on purpose: once for the system setting (unless the
    visitor forced light) and once for a forced-dark choice. theme.js sets
-   data-theme from localStorage; keep both blocks identical when editing.
-   The TV has no body at night: home.css draws it as an outline. */
+   data-theme from localStorage; keep both blocks identical when editing. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --sun-top: #FF4F86;
-    --sun-bottom: #FF9640;
-    --dusk-top: #A07CFF;
-    --dusk-bottom: #E48BF7;
-    --bg: #141119;
-    --surface-low: #201A2A;
-    --surface-high: #2C2635;
-    --surface-highest: #3A3146;
-    --on-surface: #F1EFEC;
-    --on-surface-variant: #ABA9B0;
-    --outline: #8E8C95;
-    --outline-variant: #342C40;
-    --sky-high: #0C0A12;
-    --sky-mid: #16111E;
-    --sky: #21141F;
-    --glass: linear-gradient(color-mix(in srgb, #FFFFFF 7%, var(--bg)), color-mix(in srgb, #FFFFFF 3.5%, var(--bg))) padding-box,
-      linear-gradient(color-mix(in srgb, #FFFFFF 26%, var(--bg)), color-mix(in srgb, #FFFFFF 7%, var(--bg)) 30%, color-mix(in srgb, #FFFFFF 4%, var(--bg))) border-box;
-    --glass-line: rgba(255, 255, 255, 0.09);
     --cloud-display: none;
     --star-display: block;
-    --card: #201A2A;
-    --ghost-bg: rgba(255, 255, 255, 0.08);
-    --ghost-line: rgba(255, 255, 255, 0.18);
-    --tag-beta-bg: rgba(255, 193, 77, 0.14);
-    --tag-beta-ink: #FFC14D;
-    --tv-body: transparent;
-    --tv-edge: transparent;
+    --bg: #0D1722;
+    --on-surface: #FFFAF0;
+    --on-surface-variant: #CBD5DE;
+    --outline: #CBD5DE;
+    --outline-variant: #26384A;
+    --card: #152331;
+    --ghost-bg: #1D3042;
+    --ghost-line: #3D5870;
+    --surface-high: #26384A;
+    --sky-high: #08111C;
+    --sky-art: linear-gradient(#08111C, #102A40 57%, #1C4458 80%);
+    --hill-1: #173346;
+    --hill-2: #112534;
+    --foot-1: #132130;
+    --foot-2: #101C29;
+    --last: #0A121B;
+    --cloud: #5F8199;
+    --cloud-opacity: 0.5;
+    --surface-low: #152331;
+    --surface-highest: #2E4459;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --sun-top: #FF4F86;
-  --sun-bottom: #FF9640;
-  --dusk-top: #A07CFF;
-  --dusk-bottom: #E48BF7;
-  --bg: #141119;
-  --surface-low: #201A2A;
-  --surface-high: #2C2635;
-  --surface-highest: #3A3146;
-  --on-surface: #F1EFEC;
-  --on-surface-variant: #ABA9B0;
-  --outline: #8E8C95;
-  --outline-variant: #342C40;
-  --sky-high: #0C0A12;
-  --sky-mid: #16111E;
-  --sky: #21141F;
-  --glass: linear-gradient(color-mix(in srgb, #FFFFFF 7%, var(--bg)), color-mix(in srgb, #FFFFFF 3.5%, var(--bg))) padding-box,
-    linear-gradient(color-mix(in srgb, #FFFFFF 26%, var(--bg)), color-mix(in srgb, #FFFFFF 7%, var(--bg)) 30%, color-mix(in srgb, #FFFFFF 4%, var(--bg))) border-box;
-  --glass-line: rgba(255, 255, 255, 0.09);
   --cloud-display: none;
   --star-display: block;
-  --card: #201A2A;
-  --ghost-bg: rgba(255, 255, 255, 0.08);
-  --ghost-line: rgba(255, 255, 255, 0.18);
-  --tag-beta-bg: rgba(255, 193, 77, 0.14);
-  --tag-beta-ink: #FFC14D;
-  --tv-body: transparent;
-  --tv-edge: transparent;
+  --bg: #0D1722;
+  --on-surface: #FFFAF0;
+  --on-surface-variant: #CBD5DE;
+  --outline: #CBD5DE;
+  --outline-variant: #26384A;
+  --card: #152331;
+  --ghost-bg: #1D3042;
+  --ghost-line: #3D5870;
+  --surface-high: #26384A;
+  --sky-high: #08111C;
+  --sky-art: linear-gradient(#08111C, #102A40 57%, #1C4458 80%);
+  --hill-1: #173346;
+  --hill-2: #112534;
+  --foot-1: #132130;
+  --foot-2: #101C29;
+  --last: #0A121B;
+  --cloud: #5F8199;
+  --cloud-opacity: 0.5;
+  --surface-low: #152331;
+  --surface-highest: #2E4459;
 }
 
 /* Kill the blue tap-highlight box mobile browsers overlay on links

@@ -1,7 +1,7 @@
 /* The feedback desk (/admin/feedback): what players sent through /api/feedback.
    Layout: an operator's desk. Filters, then the headline tiles, then one panel per
    question the data answers (ratings, bots, players vs bots, steering, the direct
-   link, delay), then the comments. Paper Balloon's warm paper and ink for the
+   link, delay), then the comments. The site's paper and ink for the
    chrome; the chart colours come from a validated palette, so the page carries its
    own tokens and takes only the face from the site (the @font-face is theme.css's).
    Colours and sizes that come from the data are set by the script on the element:
@@ -16,15 +16,15 @@
 }
 
 :root {
-  --bg: #FFF8F3;
+  --bg: #FBFAF4;
   --panel: #FFFFFF;
-  --ink: #2A2030;
-  --ink-2: #5E4F66;
-  --muted: #887D8E;
-  --line: #EEDDD3;
-  --grid: #F3E9E2;
-  --focus: #6A4CF0;
-  --chip: #F8ECE6;
+  --ink: #10263B;
+  --ink-2: #40566A;
+  --muted: #6B7F90;
+  --line: #DAE3E3;
+  --grid: #EAF0F0;
+  --focus: #2478C8;
+  --chip: #EFF6F4;
 
   /* series (dataviz reference palette, light steps; validated on #ffffff) */
   --s1: #2a78d6;            /* blue: direct link, players, tilt */
@@ -34,7 +34,7 @@
   --players-1: #84b9f3; --players-2: #338ced; --players-3: #1b64be; --players-4: #0e3d7e;  /* players in a race: one blue, light to dark (dataviz ordinal ramp, validated per mode) */
   --good: #0ca30c; --good-soft: #8fd68f; --warn: #fab219; --bad: #d03b3b; --bad-soft: #eea0a0;  /* status: good, watch, bad */
   --on-dark: #FFFFFF;
-  --on-light: #2A2030;
+  --on-light: #10263B;
   /* The toggle shows the scheme it switches to. */
   --moon: block; --sun: none;
 
@@ -43,21 +43,21 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0C0A12; --panel: #17131E; --ink: #F1EAF4; --ink-2: #BCB1C5; --muted: #8E8496; --line: #2A2333; --grid: #221C2A; --focus: #A493FF; --chip: #221C2A;
+    --bg: #101426; --panel: #161C32; --ink: #FFFAF0; --ink-2: #D3D5DF; --muted: #8F98B3; --line: #2F3957; --grid: #222B47; --focus: #58B4F0; --chip: #222B47;
     --s1: #3987e5; --s2: #d95926; --na: #5B5563; --dot-a: .6;
     --players-1: #b6d5f8; --players-2: #6aabf1; --players-3: #2370cd; --players-4: #1757ac;
     --good-soft: #0b5f0b; --bad-soft: #7d2626;
-    --on-light: #F1EAF4;
+    --on-light: #FFFAF0;
     --moon: none; --sun: block;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0C0A12; --panel: #17131E; --ink: #F1EAF4; --ink-2: #BCB1C5; --muted: #8E8496; --line: #2A2333; --grid: #221C2A; --focus: #A493FF; --chip: #221C2A;
+  --bg: #101426; --panel: #161C32; --ink: #FFFAF0; --ink-2: #D3D5DF; --muted: #8F98B3; --line: #2F3957; --grid: #222B47; --focus: #58B4F0; --chip: #222B47;
   --s1: #3987e5; --s2: #d95926; --na: #5B5563; --dot-a: .6;
   --players-1: #b6d5f8; --players-2: #6aabf1; --players-3: #2370cd; --players-4: #1757ac;
   --good-soft: #0b5f0b; --bad-soft: #7d2626;
-  --on-light: #F1EAF4;
+  --on-light: #FFFAF0;
   --moon: none; --sun: block;
   color-scheme: dark;
 }
