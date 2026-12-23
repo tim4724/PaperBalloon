@@ -70,6 +70,36 @@
   play(!calm.matches);
 })();
 
+// A click on a game's picture plays its trailer over the page. The video is only
+// fetched then, and dropped again when the player closes.
+(function () {
+  var box = document.querySelector('.trailer');
+  if (!box || !box.showModal) return;
+  var video = box.querySelector('video');
+
+  document.addEventListener('click', function (ev) {
+    var link = ev.target.closest('.game__play');
+    if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    box.setAttribute('aria-label', link.getAttribute('aria-label'));
+    video.poster = link.parentNode.querySelector('.game__art').currentSrc;
+    video.src = link.href;
+    box.showModal();
+    var playing = video.play();
+    // Refused autoplay leaves the controls to start it.
+    if (playing) playing.catch(function () {});
+  });
+  // The dialog is only as big as the video, so a click on itself is beside it.
+  box.addEventListener('click', function (ev) {
+    if (ev.target === box || ev.target.closest('.trailer__close')) box.close();
+  });
+  box.addEventListener('close', function () {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  });
+})();
+
 // Holds the scan drawing (home.css, Motion) on its first frame,
 // then plays it once it is well into view.
 (function () {

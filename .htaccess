@@ -78,9 +78,10 @@ Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 Header always set Cross-Origin-Opener-Policy "same-origin"
-# Fully strict CSP: no inline styles or scripts anywhere. No
-# upgrade-insecure-requests: it breaks plain-HTTP LAN testing.
-Header always set Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+# Fully strict CSP: no inline styles or scripts anywhere. Media is the games'
+# trailers, played from their own hosts. No upgrade-insecure-requests: it
+# breaks plain-HTTP LAN testing.
+Header always set Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; media-src https://hexstacker.com https://tinytrack.paperballoon.games; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
 
 # The test host serves this whole site, which would be duplicate content.
 Header always set X-Robots-Tag "noindex, nofollow" "expr=%{HTTP_HOST} == 'test.paperballoon.games'"

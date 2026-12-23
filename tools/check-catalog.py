@@ -25,6 +25,8 @@ for page in ("index.html", "de/index.html"):
         for url in game.get("tvStores", {}).values():
             if f'href="{url}"' not in html:
                 raise SystemExit(f"{page} is missing {url}")
+        if "video" in game and f'href="{game["video"]}"' not in html:
+            raise SystemExit(f"{page} does not play {game['video']}")
 
 for url in sorted(files):
     if not url.startswith("/assets/artwork/") or not (root / url[1:]).is_file():

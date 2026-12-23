@@ -112,12 +112,18 @@ html:lang(de) .hero h1 { font-size: min(3.85vw, 50px); }
   box-shadow: inset 0 0 0 1px var(--outline-variant);
 }
 .game__art { position: relative; grid-column: 2; grid-row: 1 / -1; display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+/* Over the whole picture; without home.js it opens the video file itself. */
+.game__play { position: relative; grid-column: 2; grid-row: 1 / -1; display: grid; place-items: center; }
+.game__play:focus-visible { outline-color: #FFFFFF; outline-offset: -8px; }
+.game__play span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #FFFAF0; color: var(--ink); transition: scale 0.12s ease-out; }
+.game__play:hover span { scale: 1.08; }
+.game__play svg { width: 24px; height: 24px; }
 /* Four boards with names: shown whole, on the picture's own dark. */
 .game--hexstacker .game__art { object-fit: contain; background: #141C32; }
 .game__body { grid-column: 1; grid-row: 3; padding: 0 var(--pad); }
 .game__acts { grid-column: 1; grid-row: 4; display: flex; gap: 8px; padding: 24px var(--pad) 0; }
 .game:nth-child(even) { grid-template-columns: 46% minmax(0, 1fr); }
-.game:nth-child(even) .game__art { grid-column: 1; }
+.game:nth-child(even) :is(.game__art, .game__play) { grid-column: 1; }
 .game:nth-child(even) :is(.game__body, .game__acts) { grid-column: 2; }
 /* No room for one row: the first button spans the other two. */
 @media (max-width: 1100px) {
@@ -134,6 +140,17 @@ html:lang(de) .hero h1 { font-size: min(3.85vw, 50px); }
 .game__act:hover { background: var(--surface-highest); }
 .game__act:first-child { background: var(--on-surface); color: var(--bg); }
 .game__act:first-child:hover { background: color-mix(in srgb, var(--on-surface) 86%, var(--bg)); }
+
+/* ---- Trailer player (home.js) ---- */
+.trailer { margin: auto; border: 0; outline: 0; padding: 0; max-width: none; max-height: none; overflow: visible; background: none; }
+/* Also hides it where a browser doesn't know dialogs. */
+.trailer:not([open]) { display: none; }
+.trailer::backdrop { background: rgb(8 17 28 / 0.88); }
+.trailer video { display: block; width: min(100vw - 24px, (100svh - 136px) * 16 / 9, 1280px); aspect-ratio: 16 / 9; border-radius: 16px; background: #0B1826; }
+.trailer__close { position: fixed; top: 12px; right: 12px; width: 44px; height: 44px; background: #FFFAF0; color: var(--ink); }
+.trailer__close:hover { background: #FFFFFF; color: var(--ink); }
+.trailer :focus-visible { outline-color: #FFFFFF; }
+html:has(.trailer[open]) { overflow: hidden; }
 
 /* ---- How to play ---- */
 .how { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(36px, 5.5vw, 72px); align-items: center; }
@@ -280,6 +297,7 @@ html:lang(de) .hero h1 { font-size: min(3.85vw, 50px); }
 @media (max-width: 800px) {
   .game, .game:nth-child(even) { grid-template: none / minmax(0, 1fr); border-radius: 24px; padding-bottom: 24px; }
   .game > *, .game:nth-child(even) > :is(.game__art, .game__body, .game__acts) { grid-area: auto; }
+  .game > :is(.game__art, .game__play), .game:nth-child(even) > :is(.game__art, .game__play) { grid-area: 1 / 1; }
   .game__body { padding-top: 18px; }
   .game__acts { padding-top: 18px; }
   .game__top { flex-direction: row; justify-content: space-between; }
