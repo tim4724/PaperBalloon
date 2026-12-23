@@ -155,12 +155,17 @@ html:has(.trailer[open]) { overflow: hidden; }
 /* ---- How to play ---- */
 .how { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(36px, 5.5vw, 72px); align-items: center; }
 .how__art svg { display: block; width: 100%; height: auto; }
-.how__btn--sun { fill: var(--coral); }
-.how__btn--sea { fill: var(--green); }
-.how__btn--gold { fill: var(--gold); }
-.how__btn--dusk { fill: #58B4F0; }
+.how__frame { fill: #0B1826; stroke: var(--edge); }
+/* The symbol's ropes follow the page's text colour; this sky is always day. */
+.how__balloon { --on-surface: var(--ink); }
+.how__balloon--coral { --paper: var(--coral); --fold: var(--coral-deep); }
+.how__balloon--gold { --paper: var(--gold); --fold: var(--gold-deep); }
+.how__balloon--green { --paper: var(--green); --fold: var(--green-deep); }
+.how__code { color: var(--ink); }
 /* Only seen while it sweeps the code (see below). */
-.how__scan { opacity: 0; }
+.how__scan { stroke: var(--coral); opacity: 0; }
+.how__phone { --p: var(--coral); }
+.how__name { font: 600 7.9px var(--font-sans); fill: #0B1826; }
 .steps { list-style: none; counter-reset: step; display: grid; gap: 24px; margin-top: 28px; }
 .steps li { counter-increment: step; position: relative; padding-left: 60px; }
 .steps li::before {
@@ -200,49 +205,27 @@ html:has(.trailer[open]) { overflow: hidden; }
 @media (max-width: 560px) { .langbar { display: none; } }
 
 /* The scan drawing plays once, as it comes into view (home.js arms it on
-   load, so it waits on its first frame, then marks it in): the TV and the
-   phone draw themselves, a scan line runs down the screen uncovering the
-   code, and only once it is scanned does the phone become a controller: the
-   D-pad pops in, then the buttons in fleet order. Unarmed (no JS) it simply
-   rests finished. Inside the SVG, so on the main thread, but small and
-   once. */
-.how__art.is-armed .how__tv { animation: scan-draw 1s cubic-bezier(0.65, 0, 0.35, 1) backwards; }
-.how__art.is-armed .how__stand { animation: scan-draw 0.35s ease-out 0.75s backwards; }
-.how__art.is-armed .how__phone { animation: scan-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.3s backwards; }
-.how__art.is-armed .how__notch { animation: scan-fade 0.4s ease-out 1s backwards; }
-/* Wipe and line share timing so the line leads the code down. The line has
-   no backwards fill: it rests hidden and only shows while it runs. */
-.how__art.is-armed .how__qr { animation: scan-wipe 0.8s cubic-bezier(0.45, 0, 0.55, 1) 1.05s backwards; }
-.how__art.is-armed .how__scan { animation: scan-line 0.95s cubic-bezier(0.45, 0, 0.55, 1) 1.05s; }
-/* The D-pad's two bars share a centre, so each popping about its own pops
-   the cross. No selector here may outweigh the pause rule below (three
-   classes), or its animation runs while it should wait; hence :where()
-   around the bars' element selector, which also keeps it below the
-   per-button delays. */
-.how__art.is-armed :where(.how__pad rect),
-.how__art.is-armed .how__btn {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: scan-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.95s backwards;
-}
-.how__art.is-armed .how__btn--sun { animation-delay: 2.07s; }
-.how__art.is-armed .how__btn--sea { animation-delay: 2.19s; }
-.how__art.is-armed .how__btn--gold { animation-delay: 2.31s; }
-.how__art.is-armed .how__btn--dusk { animation-delay: 2.43s; }
-/* Held on the first frame until home.js sees the drawing. */
+   load, so it waits on its first frame, then marks it in): the phone comes up
+   to the TV, still grey, a scan line runs down the code, and the phone takes
+   the player's colour and name while their balloon rises on the TV. Unarmed
+   (no JS) it simply rests finished. */
+.how__art.is-armed .how__phone { animation: how-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards, how-join 0.4s 1.8s backwards; }
+/* No backwards fill: the line rests hidden and only shows while it runs. */
+.how__art.is-armed .how__scan { animation: how-scan 0.95s cubic-bezier(0.45, 0, 0.55, 1) 0.8s; }
+.how__art.is-armed .how__name { animation: how-fade 0.3s 1.9s backwards; }
+.how__art.is-armed .how__balloon--coral { animation: how-rise 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.9s backwards; }
+/* Held on the first frame until home.js sees the drawing. No selector above
+   may outweigh this one (three classes), or its animation runs early. */
 .how__art.is-armed:not(.is-in) * { animation-play-state: paused; }
-@keyframes scan-draw {
-  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
-}
-@keyframes scan-fade { from { opacity: 0; } }
-@keyframes scan-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-@keyframes scan-line {
+@keyframes how-in { from { opacity: 0; translate: 14px 12px; } }
+@keyframes how-join { from { --p: #A9BAC6; } }
+@keyframes how-scan {
   from { opacity: 1; translate: 0 0; }
   84% { opacity: 1; translate: 0 56px; }
   to { opacity: 0; translate: 0 56px; }
 }
-@keyframes scan-pop { from { scale: 0; } }
+@keyframes how-fade { from { opacity: 0; } }
+@keyframes how-rise { from { translate: 0 70px; } }
 
 /* On a wide window the hero fills the screen; the games start below it. */
 @media (min-width: 801px) and (orientation: landscape) {
@@ -306,7 +289,7 @@ html:has(.trailer[open]) { overflow: hidden; }
   .game p { margin-top: 4px; }
   h2 { text-align: center; }
   .how { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .how__art { width: 220px; margin: 0 auto; }
+  .how__art { width: min(300px, 100%); margin: 0 auto; }
   .steps { width: fit-content; margin-inline: auto; }
 }
 @media (max-width: 560px) {
