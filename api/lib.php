@@ -5,7 +5,7 @@
 
 const WINDOW = 3600;     // seconds a rate limit looks back
 const KEEP_MONTHS = 24;  // monthly feedback files kept, this month included: the privacy policy's promise
-const KEEP_LOG_DAYS = 7; // daily error logs kept, today included: the privacy policy's promise
+const KEEP_LOG_DAYS = 7; // daily error logs kept, today included: within the privacy policy's 10 days
 
 // PHP's errors and the endpoints' error_log() lines go to php_logs/YYYY-MM-DD.log
 // in the PHP user's home (the SFTP login folder), where we, not Hetzner, decide
