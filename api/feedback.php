@@ -36,8 +36,10 @@
 
 // One row per game: the origin its controller posts from, and the pattern of
 // its preview hosts (main and branch builds). A preview's form works like the
-// real one, but what it sends is test data and is not stored. A new game
-// needs nothing else here.
+// real one, but what it sends is test data and is not stored. The uptime
+// monitor posts as tinytrack-monitor to check the endpoint without storing a
+// line; without the preview rule it gets a 403, never a stored line. A new
+// game needs nothing else here.
 const GAMES = [
     'tinytrack' => ['https://tinytrack.paperballoon.games', '/^https:\/\/tinytrack-[a-z0-9-]+\.paperballoon\.games$/D'],
 ];

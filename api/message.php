@@ -66,6 +66,8 @@ function handle(array &$all, array &$bySender, int $now): int
 {
     // A field people never see: whatever fills it is told it worked. The
     // page's script never sends it, since autofill fills hidden fields too.
+    // The uptime monitor posts website=monitor to check the endpoint without
+    // a mail; without this rule it gets a 400, never a mail.
     if (field('website') !== '') {
         return 204;
     }
