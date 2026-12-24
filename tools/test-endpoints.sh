@@ -167,7 +167,7 @@ message 400 "a reply address with a line break" -d 'message=hi&email=a@example.c
 message 400 "a reply address with an escaped line break" -d 'message=hi&email=%22a%5c%0aBcc:b%22@example.com'
 message 204 "the trap field, told it worked" -d 'message=hi&website=x'
 is "nothing mailed so far" "$(in_box sh -c 'cat /tmp/mail 2>/dev/null')" ""
-message 204 "a message" -d 'message=Grüße%0aBcc:b@example.com&email=someone@example.com'
+message 204 "a message" -d 'message=Grüße%0aBcc:b@example.com&email=someone@example.com&script=1'
 is "the mail" "$(in_box cat /tmp/mail | tr -d '\r')" 'ARGS -fform@paperballoon.games
 To: info@paperballoon.games
 Subject: [Kontakt] =?UTF-8?Q?Gr=C3=BC=C3=9Fe?=
@@ -182,12 +182,14 @@ Bcc:b@example.com
 
 Antwortadresse: someone@example.com'
 # One counted above; 4 more make PER_SENDER.
-for _ in {1..4}; do message 204 "up to the sender's limit" -d 'message=hi' >/dev/null; done
+for _ in {1..4}; do message 204 "up to the sender's limit" -d 'message=hi&script=1' >/dev/null; done
 message 429 "over the sender's limit" -d 'message=hi'
 is "mails handed over" "$(in_box grep -c '^ARGS' /tmp/mail)" 5
 is "the rate limit keeps hashes and times only" "$(in_box cat /var/www/contact-ratelimit.json | sed -E 's/[0-9a-f]{64}/HASH/g; s/[0-9]{10}(,[0-9]{10})*/TIMES/g')" '{"all":[TIMES],"by":{"HASH":[TIMES]}}'
 hour_passes /var/www/contact-ratelimit.json
-message 204 "an hour later" -d 'message=hi'
+message 204 "an hour later" -d 'message=hi&script=1'
+message 204 "a message the page's script didn't send" -d 'message=Hi,'
+is "only that one is tagged" "$(in_box grep -F '[Spam]' /tmp/mail | tr -d '\r')" 'Subject: [Kontakt] [Spam] Hi,'
 
 echo "# Error log"
 past_month=$past

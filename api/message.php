@@ -91,6 +91,10 @@ function handle(array &$all, array &$bySender, int $now): int
 
 function send(string $text, string $replyTo): bool
 {
+    // The page's script sends this field; bots post the form without running
+    // it. Tagged, not dropped: a visitor without JavaScript looks the same, and
+    // a webmail rule files the tag under Spam, where theirs can be found.
+    $tag = field('script') === '' ? '[Spam] ' : '';
     $headers = [
         'From' => 'Paper Balloon <' . FROM . '>',
         'MIME-Version' => '1.0',
@@ -108,18 +112,18 @@ function send(string $text, string $replyTo): bool
     $body = quoted_printable_encode(preg_replace('/\r\n?|\n/', "\r\n", $text));
     // Silenced: with display_errors on, a refusal's warning would be output
     // before the status is set and turn the 502 into a 200.
-    return @mail(TO, subject($text), $body, $headers, '-f' . FROM);
+    return @mail(TO, subject($tag, $text), $body, $headers, '-f' . FROM);
 }
 
 // The subject carries the start of the message, so mail clients don't thread
 // every form message together.
-function subject(string $text): string
+function subject(string $tag, string $text): string
 {
     $line = trim(strtok(str_replace("\r", "\n", $text), "\n"));
     if (mb_strlen($line, 'UTF-8') > 60) {
         $line = mb_substr($line, 0, 60, 'UTF-8') . '…';
     }
-    return mb_encode_mimeheader('[Kontakt] ' . $line, 'UTF-8', 'Q');
+    return mb_encode_mimeheader('[Kontakt] ' . $tag . $line, 'UTF-8', 'Q');
 }
 
 function field(string $name): string

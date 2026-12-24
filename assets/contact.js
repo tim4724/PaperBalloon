@@ -3,7 +3,7 @@
 // shows what was sent and where the reply will go, so a mistyped address
 // shows up. The page's own words sit on the form and the confirmation as
 // data-* attributes, so one script serves both languages. Without JavaScript
-// the form still posts, unacknowledged.
+// the form still posts, unacknowledged, and its mail is tagged as spam.
 (function () {
   var form = document.getElementById('contactform');
   if (!form) return;
@@ -23,6 +23,8 @@
     var body = new URLSearchParams();
     body.append('message', form.elements.message.value);
     body.append('email', form.elements.email.value);
+    // Tells the server this script ran; mail without it is tagged as spam.
+    body.append('script', '1');
     // Handing the mail over takes a second or two on the host.
     say('sending');
     // A request that never answers would leave the button disabled for good.
