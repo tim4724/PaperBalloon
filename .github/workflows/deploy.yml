@@ -7,7 +7,7 @@ name: Deploy
 on:
   push:
     tags:
-      - '[0-9]*'
+      - '[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
 
 permissions:
@@ -33,39 +33,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The bundle holds the site and a separate CLI cleanup script.
-      # esbuild minifies CSS and JS in place in the site copy. JS is held
-      # to ES5, the syntax it is written in, so minifying never raises what a
-      # browser or launcher webview must support. Then every page's link to a
-      # stylesheet or script gets ?v=<hash of the file>: .htaccess caches
-      # those for a year, and a changed file is a new URL. A link the stamp
-      # missed fails the build.
       - name: Build
-        run: |
-          set -euo pipefail
-          python3 tools/check-catalog.py
-          for f in .well-known/assetlinks.json .well-known/apple-app-site-association; do
-            jq empty "$f"
-          done
-          mkdir -p "$RUNNER_TEMP/bundle/site"
-          rsync -a --exclude .git --exclude .github --exclude .gitignore \
-            --exclude README.md --exclude tools ./ "$RUNNER_TEMP/bundle/site/"
-          cp tools/paperballoon-cleanup.php "$RUNNER_TEMP/bundle/"
-          cd "$RUNNER_TEMP/bundle/site"
-          npx --yes esbuild@0.28.2 assets/*.js --minify --target=es5 --outdir=assets --allow-overwrite --log-level=warning
-          npx --yes esbuild@0.28.2 assets/*.css --minify --outdir=assets --allow-overwrite --log-level=warning
-          mapfile -d '' -t pages < <(find . -name '*.html' -print0)
-          for f in assets/*.css assets/*.js; do
-            v=$(sha256sum "$f" | cut -c1-10)
-            sed -i -E "s#\"/$f(\?v=[^\"]*)?\"#\"/$f?v=$v\"#g" "${pages[@]}"
-          done
-          if grep -nE '/assets/[^"?]+\.(css|js)"' "${pages[@]}"; then
-            echo "unstamped stylesheet or script link" >&2
-            exit 1
-          fi
+        run: tools/build-site.sh "$RUNNER_TEMP/bundle"
 
       - name: Test the endpoints
-        run: tools/test-endpoints.sh
+        run: tools/test-endpoints.sh "$RUNNER_TEMP/bundle"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -91,8 +63,10 @@ jobs:
       # Every file goes up under a temporary name and is renamed over the old
       # one, so a request sees the old or the new file, never a half-written
       # one (which the year-long cache on CSS/JS would keep). Passes in order,
-      # stopping at the first failure: site assets and PHP, the cleanup
-      # script in the SFTP home, then the pages. A visitor never gets a page
+      # stopping at the first failure. Upload lib.php before any endpoint
+      # can call a new helper. Keep it compatible with the previous endpoints
+      # during that switch. Then upload the rest of the site assets, PHP,
+      # catalog and cleanup script before the pages. A visitor never gets a page
       # that points at a file (a new ?v=, a new poster) the server doesn't have
       # yet. A minute later, whatever the repo no longer has is deleted, so a
       # removed page or endpoint doesn't stay live; the minute lets a page
@@ -117,7 +91,8 @@ jobs:
             set net:max-retries 2
             set cmd:fail-exit yes
             set xfer:use-temp-file yes
-            mirror --reverse --no-perms --parallel=4 --exclude-glob '*.html' --exclude-glob games-manifest.json $RUNNER_TEMP/bundle/site $REMOTE_DIR
+            mirror --reverse --no-perms --include-glob 'api/lib.php' $RUNNER_TEMP/bundle/site $REMOTE_DIR
+            mirror --reverse --no-perms --parallel=4 --exclude-glob 'api/lib.php' --exclude-glob '*.html' --exclude-glob games-manifest.json $RUNNER_TEMP/bundle/site $REMOTE_DIR
             put $RUNNER_TEMP/bundle/site/games-manifest.json -o $REMOTE_DIR/games-manifest.json
             put $RUNNER_TEMP/bundle/paperballoon-cleanup.php -o paperballoon-cleanup.php
             mirror --reverse --no-perms --parallel=4 --include-glob '*.html' $RUNNER_TEMP/bundle/site $REMOTE_DIR

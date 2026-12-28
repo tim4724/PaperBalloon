@@ -31,11 +31,11 @@ its PHP version when changing the version in konsoleH.
 
 ```sh
 docker build -t paperballoon-php - < tools/Dockerfile
-docker run --rm -p 8000:80 -v "$PWD":/var/www/html:ro paperballoon-php
+docker run --rm -p 127.0.0.1:8000:80 -v "$PWD":/var/www/html:ro paperballoon-php
 ```
 
-The contact form can't send mail there; `tools/test-endpoints.sh` tests the
-endpoints, mail included.
+Open <http://127.0.0.1:8000/> or <http://127.0.0.1:8000/de/>. The preview
+can't send mail. The endpoint tests capture mail in a disposable container.
 
 To try the test controller in the app, open
 <https://test.paperballoon.games/PBTEST> on the phone. Debug builds also take a
@@ -46,10 +46,28 @@ qrencode -t ANSIUTF8 "http://$(ipconfig getifaddr en0):8080/controller-test.html
 python3 -m http.server 8080
 ```
 
+## Checks
+
+Run `python3 tools/check-catalog.py` to compare each game card with the
+manifest in both languages. Run `tools/test-endpoints.sh` with Docker,
+`curl` and `jq` to test the current checkout, including Apache routes,
+contact mail, feedback and scheduled cleanup.
+
+To run the same checks on the production bundle as CI, use a fresh directory.
+The build also needs Git, `rsync` and `npx`. It copies tracked files from the
+working tree, so add new site files to Git before building.
+
+```sh
+bundle="$(mktemp -d)/bundle"
+tools/build-site.sh "$bundle"
+tools/test-endpoints.sh "$bundle"
+```
+
 ## Deploying
 
-Push a bare-semver tag, or run Deploy from the Actions tab. The deploy adds
-`?v=` to the CSS and JS links, so don't add one by hand.
+Push a numeric `MAJOR.MINOR.PATCH` tag, or run Deploy from the Actions tab.
+The build minifies CSS and JS and adds a content hash to each link. Keep
+those links unversioned in the source.
 
 `.well-known/mta-sts.txt` keeps CRLF line endings. Every change to it needs a
 new `id` in the `_mta-sts` TXT record at Cloudflare. Before mail moves off

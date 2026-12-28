@@ -1,7 +1,6 @@
 name: Test
 
-# Every push to main and every pull request; deploy.yml runs the same script
-# before an upload.
+# Test the same bundle that deploy.yml builds before an upload.
 on:
   push:
     branches: [main]
@@ -15,5 +14,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: python3 tools/check-catalog.py
-      - run: tools/test-endpoints.sh
+      - run: tools/build-site.sh "$RUNNER_TEMP/bundle"
+      - run: tools/test-endpoints.sh "$RUNNER_TEMP/bundle"

@@ -6,12 +6,21 @@
 # PHP snippets use single quotes to pass PHP variables through unchanged.
 # shellcheck disable=SC2016
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 1
+# CI passes the deploy bundle. With no argument, test edits straight from disk.
+root=$(cd "$(dirname "$0")/.." && pwd) || exit 1
+if [ "$#" -gt 0 ]; then
+  bundle=$(cd "$1" && pwd) || exit 1
+  webroot=$bundle/site
+  cleanup_script=$bundle/paperballoon-cleanup.php
+else
+  webroot=$root
+  cleanup_script=$root/tools/paperballoon-cleanup.php
+fi
 
-image=$(docker build -q - < tools/Dockerfile) || exit 1
+image=$(docker build -q - < "$root/tools/Dockerfile") || exit 1
 # The image has no php.ini, so display_errors is on: a warning or an uncaught
 # error lands in a body that should be empty. Mail goes to a file.
-c=$(docker run -d --rm -p 127.0.0.1::80 -v "$PWD":/var/www/html:ro "$image" sh -c '
+c=$(docker run -d --rm -p 127.0.0.1::80 -v "$webroot":/var/www/html:ro "$image" sh -c '
   printf "#!/bin/sh\n{ echo \"ARGS \$*\"; cat; } >> /tmp/mail\n" > /usr/local/bin/to-file &&
   chmod +x /usr/local/bin/to-file &&
   echo "sendmail_path = /usr/local/bin/to-file" > /usr/local/etc/php/conf.d/mail.ini &&
@@ -25,8 +34,11 @@ fail=0
 is() { # what it shows, what came, what should have
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: $2, expected $3"; fail=1; fi
 }
-expect() { # expected status, what it shows, then curl's arguments
+request() { # expected status, what it shows, then curl's arguments
   is "$2" "$(curl -s -o "$tmp/body" -D "$tmp/head" -w '%{http_code}' "${@:3}")" "$1"
+}
+expect() { # the endpoints only return a body with a 200
+  request "$@"
   if [ "$1" != 200 ] && [ -s "$tmp/body" ]; then is "$2, empty body" "$(head -c 300 "$tmp/body")" ""; fi
 }
 header() { tr -d '\r' < "$tmp/head" | sed -n "s/^$1: //Ip"; }
@@ -38,6 +50,30 @@ hour_passes() {
 site=(-H 'Host: paperballoon.games' -H 'X-Forwarded-Proto: https')
 
 echo "# Routes and headers"
+request 200 "liveness check" "$base/health"
+is "health is never cached" "$(header cache-control)" no-store
+request 301 "canonical page" "$base/de/index.html?from=link"
+is "canonical keeps the query" "$(header location)" "$base/de/?from=link"
+request 302 "old beta link" "$base/de/beta"
+is "beta lands on the German game cards" "$(header location)" "$base/de/#games"
+for prefix in '' de/; do
+  request 404 "missing page under /${prefix}" "$base/${prefix}missing"
+  is "localized error page" "$(cmp -s "$tmp/body" "$webroot/${prefix}404.html" && echo yes)" yes
+done
+request 200 "unversioned script" "$base/assets/home.js"
+is "unversioned scripts revalidate" "$(header cache-control)" no-cache
+request 200 "versioned script" "$base/assets/home.js?v=abc"
+is "versioned scripts are immutable" "$(header cache-control)" "public, max-age=31536000, immutable"
+for file in assetlinks.json apple-app-site-association; do
+  request 200 "$file" "$base/.well-known/$file"
+  is "$file is served as JSON" "$(header content-type)" application/json
+  is "$file has valid JSON" "$(jq -s 'length == 1' "$tmp/body")" true
+done
+request 404 "no test room on the apex" "${site[@]}" "$base/PBTEST"
+request 200 "test controller" -H 'Host: test.paperballoon.games' -H 'X-Forwarded-Proto: https' "$base/PBTEST"
+is "test host stays out of search" "$(header x-robots-tag)" "noindex, nofollow"
+request 200 "mail policy" -H 'Host: mta-sts.paperballoon.games' -H 'X-Forwarded-Proto: https' "$base/.well-known/mta-sts.txt"
+is "mail policy has CRLF line breaks" "$(jq -Rs 'test("\\A([^\r\n]+\r\n)+\\z")' "$tmp/body")" true
 for path in message feedback; do
   expect 405 "GET $path" "$base/api/$path"
   is "$path is never cached" "$(header cache-control)" no-store
@@ -205,7 +241,7 @@ is "keeps the 7th" "$(in_box ls "$oldest")" "$oldest"
 echo "# Scheduled cleanup without web traffic"
 in_box mkdir -p /var/www/public_html
 in_box ln -s /var/www/html /var/www/public_html/paperballoon.games
-in_box cp /var/www/html/tools/paperballoon-cleanup.php /var/www/
+docker cp "$cleanup_script" "$c:/var/www/paperballoon-cleanup.php" || exit 1
 cleanup() { docker exec -u www-data "$c" php /var/www/paperballoon-cleanup.php; }
 in_box touch "$past" "$past_month" /var/www/php_logs/000-not-ours.log
 cleanup

@@ -1,0 +1,2 @@
+# The published mail policy must keep its CRLF bytes on every checkout.
+/.well-known/mta-sts.txt -text
