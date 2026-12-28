@@ -23,6 +23,7 @@
     // Already there: no scroll event would come to drop it.
     target = Math.round(track.scrollLeft / track.clientWidth) === i ? null : i;
     track.scrollTo({ left: i * track.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
+    if (target === null) select(i);
   }
   function play(on) {
     clearInterval(timer);
@@ -39,6 +40,10 @@
     var i = Math.round(track.scrollLeft / track.clientWidth);
     if (target !== null && i !== target) return;
     target = null;
+    select(i);
+  }, { passive: true });
+
+  function select(i) {
     if (i === current || !slides[i]) return;
     current = i;
     phones.setAttribute('data-slide', i);
@@ -52,31 +57,53 @@
       if (n === i) tab.setAttribute('aria-current', 'true');
       else tab.removeAttribute('aria-current');
     });
-  }, { passive: true });
+  }
   tabs.forEach(function (tab, i) {
     tab.addEventListener('click', function () { play(false); go(i); });
   });
   pause.addEventListener('click', function () { play(!timer); });
-  ['touchstart', 'wheel', 'keydown'].forEach(function (type) {
-    track.addEventListener(type, function () { target = null; }, { passive: true });
-  });
   // Only what moves the row sideways stops it: a swipe or a wheel down the page
   // often starts on the TV too.
-  track.addEventListener('touchstart', function () { touching = true; }, { passive: true });
+  track.addEventListener('touchstart', function () { target = null; touching = true; }, { passive: true });
   ['touchend', 'touchcancel'].forEach(function (type) {
     track.addEventListener(type, function () { touching = false; });
   });
   track.addEventListener('wheel', function (ev) {
-    if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) play(false);
+    if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+    target = null;
+    play(false);
   }, { passive: true });
+  // Browsers disagree on Home and End inside a horizontal scroll area.
+  // Count repeated arrow presses from the destination of a move in progress.
   track.addEventListener('keydown', function (ev) {
-    if (/^(Arrow(Left|Right)|Home|End)$/.test(ev.key)) play(false);
+    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    var i = target === null ? current : target;
+    switch (ev.key) {
+      case 'Home': i = 0; break;
+      case 'End': i = slides.length - 1; break;
+      case 'ArrowLeft': i = Math.max(0, i - 1); break;
+      case 'ArrowRight': i = Math.min(slides.length - 1, i + 1); break;
+      default: return;
+    }
+    ev.preventDefault();
+    play(false);
+    go(i);
   });
   // A resize in the middle of a move would leave the TV between two games.
   addEventListener('resize', function () {
+    var i = target === null ? current : target;
     target = null;
-    track.scrollTo({ left: current * track.clientWidth, behavior: 'instant' });
+    track.scrollTo({ left: i * track.clientWidth, behavior: 'instant' });
+    // Re-snapping on resize need not fire a scroll event.
+    select(i);
   });
+
+  // Honour a change while the page is open without restarting a paused show.
+  function motionChanged() {
+    if (calm.matches) play(false);
+  }
+  if (calm.addEventListener) calm.addEventListener('change', motionChanged);
+  else calm.addListener(motionChanged);
 
   picker.hidden = false;
   play(!calm.matches);
@@ -91,7 +118,7 @@
 
   document.addEventListener('click', function (ev) {
     var link = ev.target.closest('.game__play');
-    if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    if (!link || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
     box.setAttribute('aria-label', link.getAttribute('aria-label'));
     video.poster = link.parentNode.querySelector('.game__art').currentSrc;
@@ -116,10 +143,10 @@
 // is well into view.
 (function () {
   var art = document.querySelector('.how__art');
-  if (!art) return;
+  if (!art || !window.IntersectionObserver) return;
   art.classList.add('is-armed');
   new IntersectionObserver(function (entries, io) {
-    if (!entries[0].isIntersecting) return;
+    if (entries[0].intersectionRatio < 0.6) return;
     art.classList.add('is-in');
     io.disconnect();
   }, { threshold: 0.6 }).observe(art);
