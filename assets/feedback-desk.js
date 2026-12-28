@@ -52,27 +52,40 @@
   }
 
   // The password goes with the request and is not kept: a reload asks again.
-  $('login').addEventListener('submit', function (ev) {
+  var login = $('login'), password = $('password'), submit = login.querySelector('button');
+  login.addEventListener('submit', function (ev) {
     ev.preventDefault();
+    if (submit.disabled) return;
     var body = new URLSearchParams();
-    body.append('password', $('password').value);
+    body.append('password', password.value);
+    password.readOnly = submit.disabled = true;
     say('Loading the feedback.');
-    fetch('/api/feedback-data', { method: 'POST', body: body }).then(function (res) {
+    var request = { method: 'POST', body: body };
+    if (window.AbortSignal && AbortSignal.timeout) request.signal = AbortSignal.timeout(60000);
+    fetch(login.action, request).then(function (res) {
       if (res.status === 409) { say('Another sign-in is being checked. Try again.'); return; }
-      $('password').value = '';
-      if (res.status === 401) { say('Wrong password.'); $('password').focus(); return; }
+      password.value = '';
+      if (res.status === 401) { say('Wrong password.'); return; }
       if (res.status === 429) { say('Too many tries. Wait an hour.'); return; }
       if (res.status === 503) { say('No password has been set up on the server yet. The top of api/feedback-data.php says how.'); return; }
       if (!res.ok) { say('The feedback could not be loaded (error ' + res.status + ').'); return; }
-      $('login').hidden = true;
-      return res.json().then(show, function () { say('The stored feedback could not be read.'); });
-    }, function () { say('The feedback could not be loaded. Is the server reachable?'); });
+      return res.json().then(show, unreadable);
+    }, function () { say('The feedback could not be loaded. Is the server reachable?'); })
+      .then(function () {
+        password.readOnly = submit.disabled = false;
+        if (!login.hidden) password.focus();
+      });
   });
 
+  function unreadable() { say('The stored feedback could not be read.'); }
+
   function show(data) {
-    records = (Array.isArray(data) ? data : []).filter(function (r) {
-      return r && typeof r.day === 'string' && typeof r.game === 'string';
+    if (!Array.isArray(data)) { unreadable(); return; }
+    records = data.filter(function (r) {
+      return r && typeof r.game === 'string' && typeof r.day === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(r.day) && isFinite(Date.parse(r.day));
     });
+    if (data.length && !records.length) { unreadable(); return; }
     if (!records.length) { say('No feedback has been sent yet.'); return; }
     records.forEach(function (r) {
       if (!r.answers || typeof r.answers !== 'object') r.answers = {};
@@ -100,6 +113,7 @@
     $('game-filter').hidden = games.length < 2;
 
     say('');
+    login.hidden = true;
     $('main').hidden = false;
     render();
   }
@@ -111,7 +125,7 @@
   // The filters as they were left: the shell's by name, a view's as "<game>.<name>".
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem('fdesk') || '{}') || {}; } catch (e) {}
-  if (typeof saved.period === 'string') state.period = saved.period;
+  if (['7', '30', 'all'].indexOf(saved.period) >= 0) state.period = saved.period;
   if (typeof saved.game === 'string') state.game = saved.game;
 
   // The game's records that its view's filters let through, of every day;
@@ -137,6 +151,7 @@
   function count(list, fn) { var m = map(); list.forEach(function (r) { var k = fn(r); if (k != null) m[k] = (m[k] || 0) + 1; }); return m; }
   function total(h) { return h.reduce(function (a, b) { return a + b; }, 0); }
   function pctOf(n, d) { return d ? n / d : 0; }
+  function quantity(n, word, plural) { return n + ' ' + (n === 1 ? word : plural || word + 's'); }
   function fmtPct(x) { return Math.round(x * 100) + '%'; }
   function share(list, fn) { return list.length ? list.filter(fn).length / list.length : 0; }
   // The value a share q of a histogram's samples stay under. edges are the
@@ -184,7 +199,7 @@
     segs.forEach(function (s) {
       if (!s.n) return;
       var part = s.n / all;
-      var seg = tipped(el('div', 'seg ' + (s.ink || 'on-dark'), part >= 0.1 ? fmtPct(part) : ''), label + ': ' + s.label + ', ' + fmtPct(part) + ' (' + s.n + ')');
+      var seg = tipped(el('div', 'seg ' + (s.ink || ''), part >= 0.1 ? fmtPct(part) : ''), label + ': ' + s.label + ', ' + fmtPct(part) + ' (' + s.n + ')');
       seg.style.flex = s.n + ' 1 0px';
       seg.style.background = s.color;
       bar.appendChild(seg);
@@ -196,7 +211,7 @@
       bar.appendChild(none);
     }
     var name = el('div', 'srow__label', label);
-    name.appendChild(el('small', '', extra != null ? extra : all + ' answers'));
+    name.appendChild(el('small', '', extra != null ? extra : quantity(all, 'answer')));
     var row = el('div', 'srow');
     row.appendChild(name);
     row.appendChild(bar);
@@ -223,19 +238,20 @@
   function blank(id, q, why) { return { id: id, q: q, big: '–', sub: why, level: null }; }
 
   // What the views build with.
-  D.map = map; D.count = count; D.total = total; D.pctOf = pctOf; D.fmtPct = fmtPct; D.share = share; D.percentile = percentile;
+  D.quantity = quantity; D.map = map; D.count = count; D.total = total; D.pctOf = pctOf; D.fmtPct = fmtPct; D.share = share; D.percentile = percentile;
   D.el = el; D.fill = fill; D.tipped = tipped; D.stackRow = stackRow; D.legend = legend; D.segsFrom = segsFrom; D.blank = blank;
 
   // ======================================================================
   // SECTIONS
   // ======================================================================
-  var FUN = [['1', 'var(--bad)'], ['2', 'var(--bad-soft)', 'on-light'], ['3', 'var(--warn)', 'on-warn'], ['4', 'var(--good-soft)', 'on-light'], ['5', 'var(--good)']];
+  var FUN = [['1', 'var(--bad)', 'on-dark'], ['2', 'var(--bad-soft)', 'on-light'], ['3', 'var(--warn)'], ['4', 'var(--good-soft)', 'on-light'], ['5', 'var(--good)']];
   // What the controller's faces for 1 to 5 are called.
   var FACES = ['Not fun', 'Meh', 'Okay', 'Fun', 'Great fun'];
 
   function renderShort(list, out, tiles) {
     var written = list.filter(function (r) { return r.liked || r.disliked; }).length;
-    $('short-count').textContent = list.length + ' submissions from ' + couches(list) + ' couches, ' + written + ' with a comment' + (out.also ? ', ' + out.also : '') + '.';
+    $('short-count').textContent = quantity(list.length, 'submission') + ' from ' + quantity(couches(list), 'couch', 'couches') +
+      ', ' + written + ' with a comment' + (out.also ? ', ' + out.also : '') + '.';
     fill($('short'), tiles.map(function (o) {
       var tile = el('button', 'tile');
       tile.type = 'button';
@@ -407,7 +423,7 @@
       var day = first + b * step, sent = held[b], homes = couches(sent);
       if (!sent.length && !charts.some(function (c) { return c.roll[b]; })) continue;
       var lines = [weekly ? 'Week of ' + dateOf(day, { day: 'numeric', month: 'short', year: 'numeric' }) : dateOf(day, LONG_DATE),
-        sent.length ? sent.length + ' sent from ' + homes + (homes === 1 ? ' couch' : ' couches') : 'Nothing sent'];
+        sent.length ? sent.length + ' sent from ' + quantity(homes, 'couch', 'couches') : 'Nothing sent'];
       charts.forEach(function (c) {
         var counts = c.per[b + win[0] - 1], own = avgOf([counts]);
         var parts = c.opts.map(function (o, i) { return counts[i] ? o[1] + ' ' + counts[i] : ''; }).filter(Boolean);
@@ -517,7 +533,8 @@
   }
   window.addEventListener('resize', function () { if (!$('main').hidden && $('trend').clientWidth !== drawnWidth) renderTrend(drawnFrom); });
   $('short').addEventListener('click', function (ev) {
-    var b = ev.target.closest('[data-go]'); if (b) $(b.getAttribute('data-go')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var b = ev.target.closest('[data-go]');
+    if (b) $(b.getAttribute('data-go')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   });
 
   document.querySelector('.filters').addEventListener('click', function (ev) {
@@ -556,7 +573,7 @@
 
   // Once the views, loaded after this file, have registered.
   document.addEventListener('DOMContentLoaded', function () {
-    $('login').hidden = false;
-    $('password').focus();
+    login.hidden = false;
+    password.focus();
   });
 })();

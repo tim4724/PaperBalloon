@@ -16,7 +16,7 @@
 // - Cups and cars are whatever the records name, never a list kept here.
 (function () {
   var D = window.FeedbackDesk, $ = D.$, el = D.el, fill = D.fill, count = D.count, total = D.total;
-  var pctOf = D.pctOf, fmtPct = D.fmtPct, share = D.share, stackRow = D.stackRow, legend = D.legend, segsFrom = D.segsFrom, blank = D.blank;
+  var quantity = D.quantity, pctOf = D.pctOf, fmtPct = D.fmtPct, share = D.share, stackRow = D.stackRow, legend = D.legend, segsFrom = D.segsFrom, blank = D.blank;
 
   var state = { cup: 'all', tv: 'all' };
   var CUPS = [];             // { id, name, short }, most played first
@@ -63,6 +63,15 @@
     });
     if (!CUP_BY_ID[state.cup]) state.cup = 'all';
 
+    // The available cups only change on load. Replacing buttons during a
+    // filter change would take focus away from a keyboard user.
+    fill($('cup-segs'), [{ id: 'all', short: 'All' }].concat(CUPS).map(function (c) {
+      var b = el('button', '', c.short);
+      b.type = 'button';
+      b.setAttribute('data-v', c.id);
+      return b;
+    }));
+
     var drives = D.map();
     uniqueRaces(records.filter(hasStats)).forEach(function (race) {
       race.order.forEach(function (o) { var car = carOf(o); if (car) drives[car] = (drives[car] || 0) + 1; });
@@ -89,11 +98,11 @@
   // "human:Carve" and "you:Carve" are a player's car, "bot" is none.
   function carOf(entry) { return entry === 'bot' ? null : String(entry).split(':')[1]; }
 
-  var CTRL = [['awkward', 'Awkward', 'var(--bad)'], ['okay', 'Okay', 'var(--warn)', 'on-warn'], ['great', 'Great', 'var(--good)']];
-  var BOTS = [['too-easy', 'Too easy', 'var(--warn)', 'on-warn'], ['just-right', 'Just right', 'var(--good)'], ['too-hard', 'Too hard', 'var(--bad)']];
+  var CTRL = [['awkward', 'Awkward', 'var(--bad)', 'on-dark'], ['okay', 'Okay', 'var(--warn)'], ['great', 'Great', 'var(--good)']];
+  var BOTS = [['too-easy', 'Too easy', 'var(--warn)'], ['just-right', 'Just right', 'var(--good)'], ['too-hard', 'Too hard', 'var(--bad)', 'on-dark']];
   var FL = [
     ['lan', 'Worked, same Wi-Fi', 'var(--good)'], ['nat', 'Worked, through the router', 'var(--good-soft)', 'on-light'],
-    ['failed', 'Failed: relay only', 'var(--bad)'], ['no-webrtc', 'Not supported', 'var(--na)', 'on-light']
+    ['failed', 'Failed: relay only', 'var(--bad)', 'on-dark'], ['no-webrtc', 'Not supported', 'var(--na)', 'on-light']
   ];
   // The path is optional in the payload; shown only when a record lacks it.
   var FL_OPEN = ['open', 'Worked, path not reported', 'var(--s1)'];
@@ -162,12 +171,12 @@
       var sub = list.filter(function (r) { return phoneGroup(r) === g; });
       var ok = share(sub, function (r) { return r.stats.fastlane.result === 'open'; });
       if (sub.length >= 5 && (!weakest || ok < weakest.ok)) weakest = { ok: ok, name: g };
-      return stackRow(g, segsFrom(defs, count(sub, flKey)), sub.length + ' phones');
+      return stackRow(g, segsFrom(defs, count(sub, flKey)), quantity(sub.length, 'phone'));
     }));
     var tvs = state.tv !== 'all' ? [state.tv] : ['web', 'tvos', 'androidtv'].concat(Object.keys(count(list, function (r) { return r.stats.device.tv; })).filter(function (t) { return !/^(web|tvos|androidtv)$/.test(t); }));
     fill($('fl-tv'), tvs.map(function (t) {
       var sub = list.filter(function (r) { return r.stats.device.tv === t; });
-      return stackRow(TV_NAME[t] || t, segsFrom(defs, count(sub, flKey)), sub.length + ' phones');
+      return stackRow(TV_NAME[t] || t, segsFrom(defs, count(sub, flKey)), quantity(sub.length, 'phone'));
     }));
     fill($('fl-legend'), legend(defs.map(function (f) { return [f[1], f[2]]; })));
     if (!list.length) return blank('p-fl', 'Direct link worked', 'no stats');
@@ -175,7 +184,7 @@
     return { id: 'p-fl', q: 'Direct link worked', big: fmtPct(ok), sub: weakest && weakest.ok < ok ? weakest.name + ': ' + fmtPct(weakest.ok) : (list.length - opened.length) + ' on the relay only', level: ok >= 0.9 ? 'good' : ok >= 0.8 ? 'warn' : 'bad' };
   }
 
-  var BANDS = [['Under 50 ms: feels instant', 'var(--good)'], ['50 to 100 ms: noticeable', 'var(--warn)', 'on-warn'], ['Over 100 ms: laggy', 'var(--bad)']];
+  var BANDS = [['Under 50 ms: feels instant', 'var(--good)'], ['50 to 100 ms: noticeable', 'var(--warn)'], ['Over 100 ms: laggy', 'var(--bad)', 'on-dark']];
   // Buckets 0-3 end at 50 ms, 4-5 at 100 ms: the latency chip's two thresholds.
   function bands(h) { var b = [0, 0, 0]; h.forEach(function (v, i) { b[i < 4 ? 0 : i < 6 ? 1 : 2] += v; }); return b; }
   function bandSegs(b) { return BANDS.map(function (band, i) { return { label: band[0], n: b[i], color: band[1], ink: band[2] }; }); }
@@ -194,7 +203,7 @@
     list.forEach(function (x) { var code = regionOf(x) || ''; (byRegion[code] || (byRegion[code] = [])).push(x); });
     fill($('delay-region'), Object.keys(byRegion).sort(function (a, b) { return !a - !b || byRegion[b].length - byRegion[a].length; }).map(function (code) {
       var sub = byRegion[code];
-      return stackRow(code ? regionLabel(code) : 'Not reported', bandSegs(bands(sumHist(sub, 'relay'))), sub.length + (sub.length === 1 ? ' phone' : ' phones'));
+      return stackRow(code ? regionLabel(code) : 'Not reported', bandSegs(bands(sumHist(sub, 'relay'))), quantity(sub.length, 'phone'));
     }));
     var frac = function (b, i) { return pctOf(b[i], b[0] + b[1] + b[2]); };
 
@@ -234,7 +243,8 @@
     var bg = list.filter(function (x) { return x.stats.link.backgroundS > 0; }).length;
     fill($('delay-note'), [
       document.createTextNode('Also sent: '), el('b', '', nos + ' s'), document.createTextNode(' of "no signal", '),
-      el('b', '', rec), document.createTextNode(' reconnects, '), el('b', '', bg), document.createTextNode(' phones that left the game mid-cup.')
+      el('b', '', quantity(rec, 'reconnect')), document.createTextNode(', '),
+      el('b', '', quantity(bg, 'phone')), document.createTextNode(' that left the game mid-cup.')
     ]);
 
     if (!total(d) && !total(r)) return blank('p-delay', 'Steering under 50 ms', 'no stats');
@@ -246,18 +256,20 @@
   // Every phone of a couch reports the same one (each calls its own car "you",
   // so that is read as "human"), and two different races all but never share it.
   // A race sent without the time has nothing to match on and stands alone.
-  function raceKey(r, race, i) {
-    if (!race.t) return '#' + i + '|' + race.track;
+  function raceKey(r, race) {
     return r.cup.id + '|' + race.track + '|' + race.t + '|' + race.order.join(',').replace(/you:/g, 'human:');
   }
 
   // Every race is counted once however many phones reported it.
   function uniqueRaces(list) {
     var seen = D.map(), out = [];
-    list.forEach(function (r, i) {
+    list.forEach(function (r) {
       r.stats.races.forEach(function (race) {
-        var key = raceKey(r, race, i);
-        if (seen[key]) return; seen[key] = 1;
+        if (race.t) {
+          var key = raceKey(r, race);
+          if (seen[key]) return;
+          seen[key] = 1;
+        }
         out.push({ cup: r.cup.id, order: race.order });
       });
     });
@@ -266,7 +278,7 @@
 
   // The players in a race: its cars that aren't bots. The controller leaves
   // out cars still joining, and a race takes MAX_PLAYERS (4) at most.
-  var CREW = [['1', '1 player', 'var(--players-1)', 'on-pale'], ['2', '2 players', 'var(--players-2)', 'on-pale'], ['3', '3 players', 'var(--players-3)'], ['4', '4 players', 'var(--players-4)']];
+  var CREW = [['1', '1 player', 'var(--players-1)'], ['2', '2 players', 'var(--players-2)'], ['3', '3 players', 'var(--players-3)', 'on-dark'], ['4', '4 players', 'var(--players-4)', 'on-dark']];
   function playersIn(race) { return race.order.filter(function (o) { return o !== 'bot'; }).length; }
 
   // The bar and its small print count the same races: those of 1 to 4 players.
@@ -276,7 +288,7 @@
       var by = count(races.filter(function (race) { return cup.all || race.cup === cup.id; }), playersIn);
       var n = 0, players = 0;
       CREW.forEach(function (c) { n += by[c[0]] || 0; players += c[0] * (by[c[0]] || 0); });
-      return stackRow(cup.name, segsFrom(CREW, by), n ? n + (n === 1 ? ' race, ' : ' races, ') + (players / n).toFixed(1) + ' on average' : 'no races');
+      return stackRow(cup.name, segsFrom(CREW, by), n ? quantity(n, 'race') + ', ' + (players / n).toFixed(1) + ' on average' : 'no races');
     }));
     fill($('crew-legend'), legend(CREW.map(function (c) { return [c[1], c[2]]; })));
   }
@@ -295,7 +307,7 @@
       all.wins += wins; all.rn += rn;
       if (rn >= 5 && (!toughest || wins / rn < toughest.w)) toughest = { w: wins / rn, name: cup.short };
       return stackRow(cup.name, [{ label: 'A player won', n: wins, color: 'var(--s1)' }, { label: 'A bot won', n: rn - wins, color: 'var(--na)', ink: 'on-light' }],
-        hn && bn ? 'place ' + (hs / hn).toFixed(1) + ' vs ' + (bs / bn).toFixed(1) : rn ? rn + ' races' : 'no races');
+        hn && bn ? 'place ' + (hs / hn).toFixed(1) + ' vs ' + (bs / bn).toFixed(1) : rn ? quantity(rn, 'race') : 'no races');
     }));
     fill($('pvb-legend'), legend([['A player won', 'var(--s1)'], ['A bot won', 'var(--na)'], ['Small print: average place, players vs bots']]));
     fill($('cars'), CARS.map(function (car) {
@@ -319,7 +331,7 @@
     var groups = [['tilt', 'Tilt'], ['buttons', 'Buttons']];
     fill($('controls'), groups.map(function (g) { return stackRow(g[1], feel(by(g[0]))); }));
     fill($('controls-legend'), legend(CTRL.map(function (c) { return [c[1], c[2]]; })));
-    fill($('steer'), [stackRow('All players', segsFrom(STEER, count(withStats, steerGroup)), withStats.length + ' players')]);
+    fill($('steer'), [stackRow('All players', segsFrom(STEER, count(withStats, steerGroup)), quantity(withStats.length, 'player'))]);
     fill($('steer-legend'), legend(STEER.map(function (s) { return [s[1], s[2]]; })));
     fill($('controls-os'), [['ios', 'iPhone'], ['android', 'Android']].map(function (o) {
       return stackRow('Tilt, ' + o[1], feel(by('tilt', o[0])));
@@ -335,12 +347,6 @@
   }
 
   function render(list) {
-    fill($('cup-segs'), [{ id: 'all', short: 'All' }].concat(CUPS).map(function (c) {
-      var b = el('button', '', c.short);
-      b.type = 'button';
-      b.setAttribute('data-v', c.id);
-      return b;
-    }));
     var withStats = list.filter(hasStats), races = uniqueRaces(withStats);
     renderCrew(races);
     return {

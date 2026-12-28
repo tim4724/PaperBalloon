@@ -20,7 +20,7 @@
   --panel: #FFFFFF;
   --ink: #10263B;
   --ink-2: #40566A;
-  --muted: #6B7F90;
+  --muted: #5B6E80;
   --line: #DAE3E3;
   --grid: #EAF0F0;
   --focus: #2478C8;
@@ -79,7 +79,7 @@ button, input { font: inherit; color: inherit; }
 /* header */
 .head { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; }
 .head__text { flex: 1 1 420px; min-width: 0; display: grid; gap: 4px; }
-.eyebrow { margin: 0; font: 600 12px/1.3 var(--mono); color: var(--muted); letter-spacing: .02em; }
+.eyebrow { margin: 0; font: 600 12px/1.3 var(--mono); color: var(--muted); letter-spacing: .02em; overflow-wrap: anywhere; }
 h1 { margin: 0; font-weight: 600; font-size: clamp(28px, 3.6vw, 38px); line-height: 1.1; letter-spacing: -0.01em; }
 .lede { margin: 0; color: var(--ink-2); max-width: 70ch; }
 .login button { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
@@ -93,6 +93,7 @@ h1 { margin: 0; font-weight: 600; font-size: clamp(28px, 3.6vw, 38px); line-heig
 .login { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .login label { font-weight: 500; }
 .login input { flex: 0 1 260px; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: var(--panel); }
+.login button:disabled { opacity: 0.6; cursor: wait; }
 
 /* filters */
 .filters { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; padding: 10px 0 2px; border-top: 1px solid var(--line); }
@@ -101,6 +102,8 @@ h1 { margin: 0; font-weight: 600; font-size: clamp(28px, 3.6vw, 38px); line-heig
 .segs { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
 .segs button { border: 0; background: none; border-radius: 999px; padding: 4px 11px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
 .segs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* Labels from a game can be long, unbroken strings. */
+.segs button, .srow__label, .tile__sub, .chip { overflow-wrap: anywhere; }
 
 /* tiles */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
@@ -144,9 +147,11 @@ button.tile:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .seg:first-child { border-radius: 4px 0 0 4px; }
 .seg:last-child { border-radius: 0 4px 4px 0; }
 .seg:only-child { border-radius: 4px; }
+/* Bright bars keep dark text in both themes. The deep reds and blues need
+   white, and the soft series switch with the background. */
+.seg { color: #050505; }
 .seg.on-dark { color: var(--on-dark); }
 .seg.on-light { color: var(--on-light); }
-.seg.on-warn, .seg.on-pale { color: #0b0b0b; }
 .st { font-style: normal; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .st i { width: 9px; height: 9px; border-radius: 50%; }
 .st--good i { background: var(--good); }
@@ -204,6 +209,14 @@ button.tile:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 /* comments */
 .comments__bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .search { flex: 1 1 220px; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: var(--bg); font-size: 14px; }
+@media (max-width: 560px) {
+  .head { align-items: start; }
+  .head__text { flex-basis: 0; }
+  .eyebrow { font-size: clamp(11px, 3.3vw, 12px); letter-spacing: normal; }
+  .login input, .search { font-size: 16px; }
+  .segs { border-radius: 20px; }
+  .segs button { padding: 6px clamp(6px, 2vw, 11px); }
+}
 .clist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
 .citem { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; align-content: space-between; }
 .citem p { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
