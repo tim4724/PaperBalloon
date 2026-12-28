@@ -55,6 +55,7 @@ html:lang(de) .hero h1 { font-size: min(3.85vw, 50px); }
 .slide img { display: block; width: 100%; height: auto; }
 /* Above the phones, clear of the player names in the picture. */
 .slide .tag { position: absolute; bottom: 44px; left: 50%; translate: -50%; }
+.phone-defs { position: absolute; width: 0; height: 0; }
 .phones { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; padding: 0 3%; margin-top: -30px; }
 .phone { width: min(148px, 94%); }
 .phone svg { display: block; width: 100%; height: auto; overflow: visible; }

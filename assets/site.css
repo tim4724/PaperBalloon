@@ -127,12 +127,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 .btn--ghost:hover { border-color: var(--on-surface); }
 .btn svg { width: 16px; height: 16px; flex: none; }
 
-/* ---- Sky parts, shared by every page with a header: the sky with its stars
-   and hills behind the top of the page (.sky-art), the moon, and the balloons
-   and clouds, which a page places as .drift <use>s of the symbols it carries
-   in a .sky-defs svg. A cloud takes the placement's fill, a balloon its --paper
-   and, for the far folds, --fold. ---- */
-.sky-defs { position: absolute; width: 0; height: 0; }
+/* The drawings in sky.svg inherit each placement's colours. */
 .sky-art { position: absolute; inset: 0; z-index: -3; background: var(--sky-art); }
 .stars { position: absolute; inset: 0; width: 100%; display: var(--night-display); fill: #F1EFEC; height: 60%; opacity: 0.46; mask: linear-gradient(90deg, #0002 32%, black 47%); }
 .glints { display: var(--night-display); position: absolute; left: 50%; width: min(100%, 1280px); translate: -50%; }
@@ -147,10 +142,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 .balloon--gold { --paper: var(--gold); --fold: var(--gold-deep); }
 .balloon--sea { --paper: var(--green); --fold: var(--green-deep); }
 .balloon--sea { animation-duration: 6s; animation-delay: -2s; }
-.hills { position: absolute; left: 0; bottom: -1px; width: 100%; height: 300px; }
-.hills path { fill: var(--hill-1); }
-.hills path:nth-child(2) { fill: var(--hill-2); }
-.hills path:nth-child(3) { fill: var(--bg); }
+.hills { --hill-3: var(--bg); position: absolute; left: 0; bottom: -1px; width: 100%; height: 300px; }
 .moon {
   display: var(--night-display);
   position: absolute;
@@ -161,10 +153,12 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; }
 
 /* ---- Footer: the hills again, the last one darker ---- */
 .ground { position: relative; margin-top: 40px; padding-top: 230px; }
-.ground .hills { height: 220px; bottom: auto; top: 11px; }
-.ground .hills path { fill: var(--foot-1); }
-.ground .hills path:nth-child(2) { fill: var(--foot-2); }
-.ground .hills path:nth-child(3) { fill: var(--last); }
+.ground .hills {
+  --hill-1: var(--foot-1);
+  --hill-2: var(--foot-2);
+  --hill-3: var(--last);
+  height: 220px; bottom: auto; top: 11px;
+}
 .ground .balloon { left: 72%; top: 0; width: 70px; }
 .ground__in { position: relative; background: var(--last); padding: 12px 0 36px; font-size: 15px; }
 .ground .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; }
