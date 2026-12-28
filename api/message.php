@@ -35,32 +35,7 @@ if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 64 * 1024) {
     exit;
 }
 
-// In the PHP user's home directory: outside the document root and writable on
-// Hetzner (/usr/home/<user>, apart from every site's folder) as in the local
-// preview (www-data's /var/www).
-$file = @fopen(posix_getpwuid(posix_geteuid())['dir'] . '/contact-ratelimit.json', 'c+');
-if (!$file || !flock($file, LOCK_EX)) {
-    error_log('contact: rate-limit file unusable');
-    http_response_code(500);
-    exit;
-}
-$now = time();
-$state = json_decode(stream_get_contents($file), true);
-$all = recent($state['all'] ?? [], $now);
-$bySender = [];
-foreach ($state['by'] ?? [] as $hash => $times) {
-    if ($times = recent($times, $now)) {
-        $bySender[$hash] = $times;
-    }
-}
-
-$status = handle($all, $bySender, $now);
-
-ftruncate($file, 0);
-rewind($file);
-fwrite($file, json_encode(['all' => $all, 'by' => $bySender]));
-fclose($file);
-http_response_code($status);
+http_response_code(with_submission_limits('contact', handle(...)));
 
 function handle(array &$all, array &$bySender, int $now): int
 {

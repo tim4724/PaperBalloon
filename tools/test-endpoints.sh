@@ -164,6 +164,20 @@ feedback 204 "append after a missing newline" "$(plus '"liked":"after missing ne
 desk 200 "read after both interrupted writes" -d 'password=smoke'
 is "only the incomplete line is skipped" "$(jq length "$tmp/body")" 25
 is "both new records survived" "$(jq -r '.[-2:][].liked' "$tmp/body")" $'after fragment\nafter missing newline'
+
+# The desk must respect the same cutoff even if cleanup cannot unlink a
+# readable file, and it must never include a stray export in the directory.
+export_file=/var/www/feedback/export.jsonl
+in_box sh -c "head -1 $current | tee $past > $export_file"
+in_box chmod 500 /var/www/feedback
+desk 200 "read while cleanup is blocked" -d 'password=smoke'
+is "only retained monthly files are read" "$(jq length "$tmp/body")" 25
+is "expired file is still on disk" "$(in_box ls "$past")" "$past"
+in_box chmod 700 /var/www/feedback
+desk 200 "retry cleanup on the next read" -d 'password=smoke'
+is "the next read removes the expired file" "$(in_box sh -c "ls $past 2>/dev/null")" ""
+is "the unrelated file is untouched" "$(in_box ls "$export_file")" "$export_file"
+
 # Another request holds the lock, as it does while its password is checked.
 limits=/var/www/feedback/login-ratelimit.json
 in_box touch /tmp/hold

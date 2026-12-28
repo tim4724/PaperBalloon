@@ -22,7 +22,7 @@ const WRONG_TRIES = 10; // wrong passwords per sender (sender() in lib.php) per 
 
 require __DIR__ . '/lib.php';
 
-$dir = posix_getpwuid(posix_geteuid())['dir'] . '/feedback';
+$dir = home_dir() . '/feedback';
 $hash = trim((string) @file_get_contents($dir . '/admin.hash'));
 if ($hash === '') {
     http_response_code(503);
@@ -42,21 +42,29 @@ if ($status !== 200) {
 // The stored lines are JSON already, so they go out as they are, joined into
 // an array: the whole set is never held in memory.
 header('Content-Type: application/json');
-// Also enforce retention at read time in case a scheduled run was missed.
+// Retry missed cleanup, but apply the cutoff even when deletion fails.
 drop_old_feedback($dir);
+$oldest = oldest_feedback_month();
 $comma = '';
 echo '[';
 foreach (glob($dir . '/*.jsonl') ?: [] as $path) {
+    if (!preg_match(FEEDBACK_FILE, basename($path), $date) || $date[1] < $oldest) {
+        continue;
+    }
     $file = @fopen($path, 'r');
     if (!$file) {
         continue;
     }
     // Wait for any append in progress before reading.
-    flock($file, LOCK_SH);
+    if (!flock($file, LOCK_SH)) {
+        fclose($file);
+        continue;
+    }
     while (($line = fgets($file)) !== false) {
         // A line cut short (a full disk, say) is left out: it would make
         // the whole array unreadable.
-        if (($line = rtrim($line)) !== '' && json_decode($line) !== null) {
+        $line = rtrim($line);
+        if (str_starts_with($line, '{') && json_validate($line)) {
             echo $comma, $line;
             $comma = ',';
         }
@@ -80,12 +88,7 @@ function login(string $path, string $hash): int
         return 409;
     }
     $now = time();
-    $by = [];
-    foreach (json_decode(stream_get_contents($file), true) ?: [] as $sender => $times) {
-        if ($times = recent($times, $now)) {
-            $by[$sender] = $times;
-        }
-    }
+    $by = recent_senders(json_decode(stream_get_contents($file), true), $now);
     $sender = sender();
     $password = $_POST['password'] ?? '';
     if (count($by[$sender] ?? []) >= WRONG_TRIES) {
@@ -96,9 +99,10 @@ function login(string $path, string $hash): int
         $by[$sender][] = $now;
         $status = 401;
     }
-    ftruncate($file, 0);
-    rewind($file);
-    fwrite($file, json_encode($by));
+    if (!save_limits($file, $by)) {
+        error_log('feedback-data: could not save rate limits');
+        $status = 500;
+    }
     fclose($file);
     return $status;
 }

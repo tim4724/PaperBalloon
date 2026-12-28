@@ -107,40 +107,18 @@ if ($preview) {
     exit;
 }
 
-// In the PHP user's home directory, as message.php's file is.
-$home = posix_getpwuid(posix_geteuid())['dir'];
-$file = @fopen($home . '/feedback-ratelimit.json', 'c+');
-if (!$file || !flock($file, LOCK_EX)) {
-    error_log('feedback: rate-limit file unusable');
-    http_response_code(500);
-    exit;
-}
-$now = time();
-$state = json_decode(stream_get_contents($file), true);
-$all = recent($state['all'] ?? [], $now);
-$bySender = [];
-foreach ($state['by'] ?? [] as $hash => $times) {
-    if ($times = recent($times, $now)) {
-        $bySender[$hash] = $times;
-    }
-}
+http_response_code(with_submission_limits('feedback',
+    fn(array &$all, array &$bySender, int $now) => store($record, $all, $bySender, $now)
+));
 
-$status = store($record, $home . '/feedback', $all, $bySender, $now);
-
-ftruncate($file, 0);
-rewind($file);
-fwrite($file, json_encode(['all' => $all, 'by' => $bySender]));
-fclose($file);
-http_response_code($status);
-
-// The rate-limit lock covers the quota check and the update of both counts.
-function store(array $record, string $dir, array &$all, array &$bySender, int $now): int
+function store(array $record, array &$all, array &$bySender, int $now): int
 {
     $sender = sender();
     if (count($all) >= PER_SERVER || count($bySender[$sender] ?? []) >= PER_SENDER) {
         return 429;
     }
     // The name is a key of GAMES and the server's clock, never the request's words.
+    $dir = home_dir() . '/feedback';
     $path = $dir . '/' . $record['game'] . '-' . gmdate('Y-m', $now) . '.jsonl';
     $line = json_encode(['day' => gmdate('Y-m-d', $now)] + $record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $status = (is_dir($dir) || @mkdir($dir, 0700)) ? append_record($path, $line . "\n") : 500;
