@@ -26,7 +26,7 @@
     {
       "id": "tinytrack",
       "name": "Tiny Track",
-      "status": "beta",
+      "status": "live",
       "minPlayers": 1,
       "maxPlayers": 4,
       "tvApps": {
