@@ -1,29 +1,6 @@
 {
   "games": [
     {
-      "id": "hexstacker",
-      "name": "HexStacker",
-      "status": "live",
-      "minPlayers": 1,
-      "maxPlayers": 8,
-      "tvApps": {
-        "appletv": "live",
-        "androidtv": "live"
-      },
-      "tvStores": {
-        "appletv": "https://apps.apple.com/app/hexstacker-party/id6788876779",
-        "androidtv": "https://play.google.com/store/apps/details?id=com.couchgames.stacker"
-      },
-      "art": "/assets/artwork/hexstacker-16x9-v3-1280.webp",
-      "icon": "/assets/artwork/hexstacker-icon-v4.webp",
-      "video": "https://hexstacker.com/artwork/trailer.mp4?v=3",
-      "accentColor": "#FF6B6B",
-      "controllerBaseUrl": "https://hexstacker.com",
-      "hosts": [
-        "hexstacker.com"
-      ]
-    },
-    {
       "id": "tinytrack",
       "name": "Tiny Track",
       "status": "live",
@@ -44,6 +21,29 @@
       "controllerBaseUrl": "https://tinytrack.paperballoon.games",
       "hosts": [
         "tinytrack.paperballoon.games"
+      ]
+    },
+    {
+      "id": "hexstacker",
+      "name": "HexStacker",
+      "status": "live",
+      "minPlayers": 1,
+      "maxPlayers": 8,
+      "tvApps": {
+        "appletv": "live",
+        "androidtv": "live"
+      },
+      "tvStores": {
+        "appletv": "https://apps.apple.com/app/hexstacker-party/id6788876779",
+        "androidtv": "https://play.google.com/store/apps/details?id=com.couchgames.stacker"
+      },
+      "art": "/assets/artwork/hexstacker-16x9-v3-1280.webp",
+      "icon": "/assets/artwork/hexstacker-icon-v4.webp",
+      "video": "https://hexstacker.com/artwork/trailer.mp4?v=3",
+      "accentColor": "#FF6B6B",
+      "controllerBaseUrl": "https://hexstacker.com",
+      "hosts": [
+        "hexstacker.com"
       ]
     },
     {
