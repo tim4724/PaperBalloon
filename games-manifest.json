@@ -15,7 +15,7 @@
         "androidtv": "https://play.google.com/store/apps/details?id=com.couchgames.stacker"
       },
       "art": "/assets/artwork/hexstacker-16x9-v3-1280.webp",
-      "icon": "/assets/artwork/hexstacker-icon-v3.png",
+      "icon": "/assets/artwork/hexstacker-icon-v4.webp",
       "video": "https://hexstacker.com/artwork/trailer.mp4?v=3",
       "accentColor": "#FF6B6B",
       "controllerBaseUrl": "https://hexstacker.com",
