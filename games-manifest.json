@@ -52,7 +52,7 @@
       "status": "soon",
       "minPlayers": 1,
       "maxPlayers": 4,
-      "art": "/assets/artwork/powder-16x9.webp",
+      "art": "/assets/artwork/powder-16x9-1280.webp",
       "accentColor": "#A78BFA"
     }
   ]
