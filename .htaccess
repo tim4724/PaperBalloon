@@ -58,15 +58,19 @@ RewriteRule ^health$ health.txt [END]
 RewriteCond %{HTTP_HOST} ^test\.paperballoon\.games$ [NC]
 RewriteRule ^PBTEST$ controller-test.html [END]
 
-# The English legal notice's old address, which the games link to. Served, not
-# redirected: apps up to 1.21.2 know only /imprint and would hand the new
-# address to the browser. So the legal pages, which the apps show, link the old one.
-RewriteRule ^en/imprint/?$ en/legal-notice.html [END]
-
-# Extensionless pages: /privacy serves privacy.html.
+# Extensionless pages: /contact serves contact.html.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^(.+)$ $1.html [END]
+
+# The legal pages' old addresses, which released apps and games link to. Served,
+# not redirected: apps up to 1.21.2 know only /imprint and /privacy and would
+# hand the new addresses to the browser. /privacy stays German for the same links.
+# Below the rule above, so a deploy, which uploads this file before the pages,
+# keeps serving the old files until it deletes them.
+RewriteRule ^privacy/?$ datenschutz.html [END]
+RewriteRule ^imprint/?$ impressum.html [END]
+RewriteRule ^en/imprint/?$ en/legal-notice.html [END]
 
 DirectoryIndex index.html
 

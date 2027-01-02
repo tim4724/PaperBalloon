@@ -52,8 +52,11 @@ site=(-H 'Host: paperballoon.games' -H 'X-Forwarded-Proto: https')
 echo "# Routes and headers"
 request 200 "liveness check" "$base/health"
 is "health is never cached" "$(header cache-control)" no-store
-request 200 "the legal notice" "$base/en/legal-notice"
-request 200 "the legal notice at its old address" "$base/en/imprint"
+for route in datenschutz:datenschutz privacy:datenschutz en/privacy:en/privacy \
+  impressum:impressum imprint:impressum en/legal-notice:en/legal-notice en/imprint:en/legal-notice; do
+  request 200 "legal page at /${route%:*}" "$base/${route%:*}"
+  is "serves ${route#*:}.html" "$(cmp -s "$tmp/body" "$webroot/${route#*:}.html" && echo yes)" yes
+done
 request 301 "canonical page" "$base/de/index.html?from=link"
 is "canonical keeps the query" "$(header location)" "$base/de/?from=link"
 request 302 "old beta link" "$base/de/beta"

@@ -1,8 +1,9 @@
-/* /privacy and /imprint (DE root, EN under /en/). The controller apps show
-   these pages in a web view under their own title bar and hide the page's
-   title (`.legal-shell > h1`, injected CSS), so the pages carry no site header
-   or footer: everything here must read well on its own, in-app and on the web.
-   Same type and colours as the rest of the site (theme.css). */
+/* /datenschutz and /impressum, in English /en/privacy and /en/legal-notice.
+   The controller apps show these pages in a web view under their own title bar
+   and hide the page's title (`.legal-shell > h1`, injected CSS), so the pages
+   carry no site header or footer: everything here must read well on its own,
+   in-app and on the web. Same type and colours as the rest of the site
+   (theme.css). */
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
